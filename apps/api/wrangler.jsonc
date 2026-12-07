@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jewish-sbh-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "jewish-sbh",
+      // Remplacer par l'id renvoyé par `wrangler d1 create jewish-sbh`.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "jewish-sbh-media" }],
+  // Rappel du vendredi, relances d'appels, nettoyage des sessions.
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "vars": {
+    // Audiences acceptées pour le jeton Apple : bundle id iOS et Services ID web, séparés par des virgules.
+    "APPLE_AUDIENCES": "com.jewishsbh.app",
+    // E-mails Apple qui reçoivent le rôle Rav à leur première connexion.
+    "RAV_EMAILS": "",
+    "CORS_ORIGINS": "http://localhost:5173,capacitor://localhost,https://localhost",
+    "PUBLIC_URL": "http://localhost:8787",
+    // "1" active POST /auth/dev. Jamais en production.
+    "DEV_AUTH": "0"
+  }
+  // Secrets (wrangler secret put) : FCM_SERVICE_ACCOUNT (Lot C).
+}
