@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+*.local
+.DS_Store
+ios/App/App/GoogleService-Info.plist
+android/app/google-services.json

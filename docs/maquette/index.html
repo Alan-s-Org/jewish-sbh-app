@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maquette app Chabad St Barth</title>
+<meta name="claude:search" content="Maquette cliquable d'une application iPhone pour une communauté à Saint-Barthélemy. On y voit l'accueil avec les horaires du Shabbat, les appels au minyane avec réponse je viens ou non, les événements avec réponse oui, peut-être, non, et les infos pratiques. Elle ressemble à une app iOS dans un cadre de téléphone, aux couleurs du lagon.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: chaleureux, simple, une app de quartier soignée
+   IDEA: un vrai téléphone posé sur le sable, l'app ouverte
+   PICTURE: le téléphone lui-même, avec une notification qui tombe
+   COLOUR and TYPE: lagon #0f6e78, blanc, corail #ff5a3c ; Fraunces pour les titres, Inter pour le reste
+   LAYOUT: téléphone centré, notes de maquette à côté (dessous sur mobile) */
+:root{color-scheme:light dark;--bg:light-dark(#e7f3f2,#08191b);--ink:light-dark(#10282b,#e6f2f1);--lag:#0f6e78;--lag2:light-dark(#d8eeec,#123a3e);--cor:#ff5a3c;--card:light-dark(#fff,#132326);--app:light-dark(#f3f6f6,#0b1416);--mut:light-dark(#5b6f72,#9db3b5);--line:light-dark(#e2e9e9,#22383b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+.wrap{max-width:1100px;margin:auto;padding:clamp(20px,4vw,48px) 16px;display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:48px;align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr);gap:28px}.notes{order:2}}
+.phone{position:relative;width:min(390px,100%);margin:auto;aspect-ratio:390/800;border-radius:48px;background:#0b0f10;padding:11px;box-shadow:0 30px 60px -20px rgba(4,40,44,.45),inset 0 0 0 2px #2a3335}
+.screen{position:relative;height:100%;border-radius:38px;overflow:hidden;background:var(--app);display:flex;flex-direction:column}
+.island{position:absolute;top:10px;left:50%;translate:-50% 0;width:110px;height:30px;border-radius:20px;background:#000;z-index:5}
+.status{height:46px;flex:none;display:flex;justify-content:space-between;align-items:end;padding:0 28px 4px;font-size:14px;font-weight:600}
+.view{flex:1;overflow-y:auto;padding:6px 16px 20px;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--card);padding:6px 4px 22px}
+.tabs button{border:0;background:none;color:var(--mut);font:500 11px Inter,sans-serif;display:grid;justify-items:center;gap:2px;padding:4px;min-height:44px;cursor:pointer}
+.tabs button[aria-current=true]{color:var(--lag)}
+:root[data-theme=dark] .tabs button[aria-current=true]{color:#5fc4cc}
+.tabs svg{width:24px;height:24px}
+.lt{font-size:30px;margin:6px 0 2px}.sub{color:var(--mut);font-size:14px;margin-bottom:14px}
+.card{background:var(--card);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.hero{background:var(--lag);color:#fff;border-radius:22px;padding:18px;margin-bottom:12px;position:relative;overflow:hidden}
+.hero svg.sea{position:absolute;right:-10px;bottom:-6px;width:170px;opacity:.9}
+.hero small{opacity:.85;font-size:13px}.hero .big{font:600 40px/1 Fraunces,serif;margin:6px 0}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.t{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.lbl{font-size:13px;color:var(--mut)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:20px;background:var(--lag2);color:var(--lag)}
+:root[data-theme=dark] .pill{color:#7fd3da}
+.pill.c{background:#ffe5df;color:#c8361b}
+.meter{height:10px;border-radius:6px;background:var(--lag2);overflow:hidden;margin:10px 0 6px}.meter i{display:block;height:100%;background:var(--cor);border-radius:6px;transition:width .4s}
+.btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.b{flex:1;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer;padding:0 10px}
+.b.on{background:var(--lag);border-color:var(--lag);color:#fff}.b.no.on{background:#5b6f72;border-color:#5b6f72}.b.mb.on{background:#e0a100;border-color:#e0a100}
+.b.pri{background:var(--cor);border-color:var(--cor);color:#fff}
+.b:focus-visible,.tabs button:focus-visible{outline:3px solid #5fc4cc;outline-offset:2px}
+.names{font-size:13px;color:var(--mut);margin-top:6px}
+.zm{display:grid;grid-template-columns:1fr auto;row-gap:8px;font-size:15px}
+.ev{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px}
+.date{background:var(--lag2);border-radius:12px;text-align:center;padding:6px 0;color:var(--lag);font-weight:700;line-height:1.1}
+:root[data-theme=dark] .date{color:#7fd3da}
+.date b{display:block;font:600 22px Fraunces,serif}
+.li{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.li:last-child{border:0}
+a{color:var(--lag)}:root[data-theme=dark] a{color:#7fd3da}
+.notif{position:absolute;left:10px;right:10px;top:-140px;z-index:6;background:light-dark(rgba(245,247,247,.92),rgba(40,50,52,.94));backdrop-filter:blur(14px);border-radius:22px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:top .45s cubic-bezier(.2,.9,.3,1.2);font-size:14px}
+.notif.show{top:50px}
+.notif .ic{width:22px;height:22px;border-radius:6px;background:var(--lag);display:inline-grid;place-items:center;color:#fff;font-size:12px;font-weight:700;vertical-align:middle;margin-right:6px}
+.notif .btns .b{min-height:38px;font-size:13px}
+.sheet{position:absolute;inset:auto 0 0 0;z-index:7;background:var(--card);border-radius:22px 22px 0 0;padding:16px 16px 28px;translate:0 105%;transition:translate .35s;box-shadow:0 -10px 30px rgba(0,0,0,.2)}
+.sheet.show{translate:0 0}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.3);z-index:6;opacity:0;pointer-events:none;transition:opacity .3s}.scrim.show{opacity:1;pointer-events:auto}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;min-height:44px;font:16px Inter,sans-serif;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--app);color:var(--ink)}
+.notes h1{font-size:clamp(32px,4vw,46px);text-wrap:balance;margin-bottom:12px}
+.notes p{max-width:60ch}.notes ul{padding-left:20px}.notes li{margin:6px 0}
+.demo{font-size:13px;color:var(--mut)}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.ctl .b{flex:none;padding:0 16px}
+@media(prefers-reduced-motion:reduce){.notif,.sheet,.meter i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="phone"><div class="screen" id="scr">
+    <div class="island"></div>
+    <div class="status"><span id="clock">11:49</span><span>●●● 5G</span></div>
+    <div class="notif" id="notif" role="status" aria-live="polite"></div>
+    <div class="view" id="view"></div>
+    <nav class="tabs" id="tabs"></nav>
+    <div class="scrim" id="scrim"></div>
+    <div class="sheet" id="sheet" role="dialog" aria-label="Nouvel appel au minyane"></div>
+  </div></div>
+
+  <section class="notes">
+    <h1>Maquette de l'app iPhone</h1>
+    <p>Tout est cliquable. Réponds aux appels et aux événements, change d'onglet, et joue le rôle du Rav pour lancer un appel : la notification tombe en haut de l'écran, avec les boutons de réponse directement dedans, comme sur un vrai iPhone.</p>
+    <div class="ctl">
+      <button class="b pri" id="asRav">Lancer un appel (côté Rav)</button>
+      <button class="b" id="replay">Rejouer la notification</button>
+    </div>
+    <ul>
+      <li><b>Accueil</b> : date hébraïque, Hanoucca, allumage des bougies et havdala du prochain Shabbat, zmanim du jour. Les horaires sont calculés pour Gustavia.</li>
+      <li><b>Minyane</b> : compteur sur 10, liste des présents, réponse en un geste. À 10, tout le monde reçoit « Minyane confirmé ».</li>
+      <li><b>Événements</b> : Oui, Peut-être, Non, avec le nombre de réponses.</li>
+      <li><b>Infos</b> : le contenu de jewishsbh.com (Rav, Lounge, visiteurs, casher, dons, contact).</li>
+    </ul>
+    <p class="demo">Les appels, événements et prénoms sont des exemples. Les infos pratiques viennent du site jewishsbh.com, les horaires sont calculés.</p>
+  </section>
+</div>
+
+<script>
+{
+const TZ='America/St_Barthelemy',LAT=17.8967,LNG=-62.8498;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rad=Math.PI/180;
+function ymd(d){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).map(x=>[x.type,x.value]));return[+p.year,+p.month,+p.day]}
+function sun(y,m,d,zen,rise){
+  const N=Math.round((Date.UTC(y,m-1,d)-Date.UTC(y,0,0))/864e5),lh=LNG/15,t=N+((rise?6:18)-lh)/24,M=.9856*t-3.289;
+  let L=(M+1.916*Math.sin(M*rad)+.02*Math.sin(2*M*rad)+282.634+360)%360;
+  let RA=(Math.atan(.91764*Math.tan(L*rad))/rad+360)%360;RA=(RA+Math.floor(L/90)*90-Math.floor(RA/90)*90)/15;
+  const sd=.39782*Math.sin(L*rad),cd=Math.cos(Math.asin(sd));
+  const ch=(Math.cos(zen*rad)-sd*Math.sin(LAT*rad))/(cd*Math.cos(LAT*rad));
+  let H=Math.acos(ch)/rad;if(rise)H=360-H;H/=15;
+  const UT=((H+RA-.06571*t-6.622-lh)%24+24)%24;
+  return new Date(Date.UTC(y,m-1,d)+UT*36e5);
+}
+const hm=d=>new Intl.DateTimeFormat('fr-FR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}).format(d);
+const dayName=d=>new Intl.DateTimeFormat('fr-FR',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'}).format(d);
+const heb=d=>new Intl.DateTimeFormat('fr-FR-u-ca-hebrew',{timeZone:TZ,day:'numeric',month:'long',year:'numeric'}).format(d).replace(/\s*A\. ?M\./,'');
+const now=new Date(),[Y,Mo,D]=ymd(now),today=new Date(Date.UTC(Y,Mo-1,D,12));
+const dow=today.getUTCDay(),fri=new Date(today.getTime()+((5-dow+7)%7)*864e5),sat=new Date(fri.getTime()+864e5);
+const yF=ymd(fri),yS=ymd(sat);
+const candles=new Date(sun(...yF,90.833,false)-18*6e4),havdala=sun(...yS,98.5,false);
+const zm=[['Aube (alot hachahar)',sun(Y,Mo,D,106.1,true)],['Lever du soleil',sun(Y,Mo,D,90.833,true)],['Coucher du soleil',sun(Y,Mo,D,90.833,false)],['Tombée de la nuit',sun(Y,Mo,D,98.5,false)]];
+const hf=new Intl.DateTimeFormat('en-u-ca-hebrew',{timeZone:TZ,day:'numeric',month:'long'});
+let hanuka=0;for(let i=0;i<10;i++){const p=hf.formatToParts(new Date(today.getTime()-i*864e5));const m=p.find(x=>x.type=='month').value,dd=+p.find(x=>x.type=='day').value;if(m=='Kislev'&&dd==24){hanuka=i+1;break}}
+if(hanuka>8)hanuka=0; // bougie allumée ce soir
+const addDays=n=>new Date(today.getTime()+n*864e5);
+const S={tab:'home',me:'Alan',
+ calls:[{id:1,what:'Minha + Kaddish',when:'Aujourd’hui, 17h15',where:'Villa Les Palmiers, Lorient',by:'Rav Gurewitch',yes:['David','Michel','Sam','Yoni','Ariel','Jacob'],no:['Marc'],me:null}],
+ events:[
+  {d:addDays((5-dow+7)%7),t:'Dîner de Shabbat',h:'19h00',p:'Chabad, Gustavia',c:[18,4,2],me:null},
+  {d:addDays((6-dow+7)%7),t:'Office du Shabbat matin et Kiddouch',h:'10h30',p:'Chabad, Gustavia',c:[12,3,0],me:null},
+  {d:addDays(3),t:'Hanoucca sur le port',h:'18h00',p:'Quai de Gustavia',c:[31,9,1],me:null},
+  {d:addDays(9),t:'Cours : la paracha de la semaine',h:'18h30',p:'Chabad Lounge',c:[6,2,1],me:null}]};
+const IC={home:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+ min:'<circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16.5" cy="9" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 19c.8-3.5 3-5 5.5-5s4.7 1.5 5.5 5M13.5 14.5c.9-.4 1.9-.6 3-.6 2.2 0 4 1.3 4.8 4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+ ev:'<rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+ info:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.2" fill="currentColor"/>'};
+const TABS=[['home','Accueil'],['min','Minyane'],['ev','Événements'],['info','Infos']];
+function tabs(){$('tabs').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" aria-current="${S.tab==k}"><svg viewBox="0 0 24 24">${IC[k]}</svg>${l}</button>`).join('')}
+function callCard(c){const n=c.yes.length+(c.me=='y'?1:0),full=n>=10;
+ return `<div class="card"><div class="row"><h3 style="font-size:19px">${esc(c.what)}</h3><span class="pill ${full?'':'c'}">${full?'Minyane confirmé':'Il manque '+(10-n)}</span></div>
+ <div class="lbl" style="margin-top:4px">${esc(c.when)} · ${esc(c.where)}</div>
+ <div class="meter"><i style="width:${Math.min(100,n*10)}%"></i></div>
+ <div class="row"><span class="t">${n} / 10</span><span class="lbl">Appel du ${esc(c.by)}</span></div>
+ <div class="btns"><button class="b ${c.me=='y'?'on':''}" data-call="${c.id}" data-r="y">Je viens</button><button class="b no ${c.me=='n'?'on':''}" data-call="${c.id}" data-r="n">Je ne viens pas</button></div>
+ <div class="names">${esc([...c.yes,...(c.me=='y'?[S.me]:[])].join(', '))}</div></div>`}
+function evCard(e,i){const c=e.c.map((v,k)=>v+(e.me==k?1:0)),dt=e.d;
+ const dd=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',day:'numeric'}).format(dt),mm=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',month:'short'}).format(dt);
+ return `<div class="card ev"><div class="date"><b>${dd}</b>${mm}</div><div><h3 style="font-size:17px">${esc(e.t)}</h3><div class="lbl">${e.h} · ${esc(e.p)}</div>
+ <div class="lbl" style="margin-top:4px">${c[0]} oui · ${c[1]} peut-être · ${c[2]} non</div>
+ <div class="btns">${['Oui','Peut-être','Non'].map((l,k)=>`<button class="b ${['','mb','no'][k]} ${e.me===k?'on':''}" data-ev="${i}" data-r="${k}">${l}</button>`).join('')}</div></div></div>`}
+const V={
+ home:()=>`<div class="lt" style="font-family:Fraunces,serif;font-weight:600">Chalom Alan</div><div class="sub">${dayName(today).replace(/^./,c=>c.toUpperCase())} · ${heb(now)}</div>
+  <div class="hero"><small>Shabbat ${dayName(fri).replace(/^\S+ /,'')}</small><div class="big">${hm(candles)}</div><div>Allumage des bougies</div><div style="margin-top:8px;font-size:14px">Havdala samedi à <span class="t">${hm(havdala)}</span></div>
+  <svg class="sea" viewBox="0 0 170 90" aria-hidden="true"><circle cx="118" cy="40" r="22" fill="#ffd27a"/><path d="M0 62c20-8 40 8 60 0s40-8 60 0 40 8 60 0v40H0z" fill="#0b5a62"/><path d="M0 74c20-8 40 8 60 0s40-8 60 0 40 8 60 0v30H0z" fill="#094c53"/></svg></div>
+  ${hanuka?`<div class="card row"><div><b>Hanoucca</b><div class="lbl">Ce soir, on allume la ${hanuka==1?'1re':hanuka+'e'} bougie</div></div><span class="pill c">${hanuka>1?'Jour '+(hanuka-1)+' sur 8':'Veille'}</span></div>`:''}
+  ${S.calls.filter(c=>c.me==null).slice(0,1).map(c=>`<div class="card" style="border:2px solid var(--cor)"><div class="lbl">Appel en cours</div><b>${esc(c.what)}</b> · ${esc(c.when)}<div class="btns"><button class="b" data-tab="min">Répondre</button></div></div>`).join('')}
+  <div class="card"><h3 style="font-size:17px;margin-bottom:10px">Zmanim d'aujourd'hui</h3><div class="zm">${zm.map(([l,d])=>`<span>${l}</span><span class="t">${hm(d)}</span>`).join('')}</div><div class="lbl" style="margin-top:8px">Calculés pour Gustavia</div></div>
+  <div class="card row"><div><b>Office du Shabbat</b><div class="lbl">Samedi 10h30, puis Kiddouch</div></div><span class="pill">Gustavia</span></div>`,
+ min:()=>`<div class="lt" style="font-family:Fraunces,serif">Minyane</div><div class="sub">Il faut 10 hommes pour prier ensemble. Répondez en un geste.</div>${S.calls.map(callCard).join('')}
+  <div class="lbl">Pas de minyane régulier en semaine : pour un Kaddish ou un minyane dans votre villa, demandez-le au Rav.</div>
+  <div class="btns"><button class="b pri" id="ask">Demander un minyane</button></div>`,
+ ev:()=>`<div class="lt" style="font-family:Fraunces,serif">Événements</div><div class="sub">Shabbat, fêtes et cours à St Barth</div>${S.events.map(evCard).join('')}`,
+ info:()=>`<div class="lt" style="font-family:Fraunces,serif">Infos</div><div class="sub">Chabad of S. Barth, Gustavia</div>
+  <div class="card"><b>Rav Yitzchok et Mushkie Gurewitch</b><div class="lbl">Sur l'île depuis février 2015, avec leurs trois filles. Un foyer juif chaleureux pour tous ceux qui passent par St Barth.</div>
+  <div class="btns"><a class="b pri" style="display:grid;place-items:center;text-decoration:none" href="https://wa.me/590690712137">WhatsApp</a><a class="b" style="display:grid;place-items:center;text-decoration:none" href="tel:+590690712137">Appeler</a></div><div class="lbl" style="margin-top:6px">+590 690 71 21 37</div></div>
+  <div class="card">${[['Chabad Lounge','Tefilines, livres, café, thé et snacks casher près des boutiques de Gustavia. Sandwichs sur commande.'],['Cuisine de villa','Le centre peut rendre la cuisine de votre villa casher avant votre arrivée.'],['Mikvé','Pas de bâtiment sur l’île : le centre vous aide à utiliser l’océan.'],['Cours','Étude individuelle, sur le sujet de votre choix. Préparation à la Bar et Bat Mitsva.']].map(([a,b])=>`<div class="li"><div><b>${a}</b><div class="lbl">${b}</div></div></div>`).join('')}</div>
+  <div class="card"><h3 style="font-size:17px;margin-bottom:4px">Où trouver du casher</h3>${[['American Gourmet','Rue du Général de Gaulle · épicerie, viande crue, vins'],['L’Atelier de Joël Robuchon To Go','14 rue du Général de Gaulle · viande casher'],['AMC Gustavia','En face du parking · produits américains'],['La Petite Colombe','Route de Colombier · baguette tradition'],['Caves à vin','Marché U, Port Franc, Le Goût du Vin, Le Cellier du Gouverneur']].map(([a,b])=>`<div class="li"><div><b>${a}</b><div class="lbl">${b}</div></div></div>`).join('')}</div>
+  <div class="card row"><div><b>Faire un don</b><div class="lbl">Soutenir la communauté</div></div><a class="b pri" style="flex:none;display:grid;place-items:center;text-decoration:none;padding:0 16px" href="https://www.jewishsbh.com/donate">Donner</a></div>`};
+function render(){tabs();$('view').innerHTML=V[S.tab]();$('view').scrollTop=0}
+function notify(c){const n=$('notif');
+ n.innerHTML=`<div class="row"><span><span class="ic">ש</span><b>Chabad St Barth</b></span><span class="lbl">maintenant</span></div><div style="margin-top:6px"><b>Appel au minyane : ${esc(c.what)}</b><br>${esc(c.when)}, ${esc(c.where)}. Il manque ${10-c.yes.length} personnes.</div>
+ <div class="btns"><button class="b on" data-call="${c.id}" data-r="y" data-close>Je viens</button><button class="b" data-call="${c.id}" data-r="n" data-close>Je ne viens pas</button></div>`;
+ n.classList.add('show');clearTimeout(notify.t);notify.t=setTimeout(()=>n.classList.remove('show'),9000)}
+function sheet(open){$('sheet').classList.toggle('show',open);$('scrim').classList.toggle('show',open)}
+$('sheet').innerHTML=`<h3 style="font-size:22px">Lancer un appel au minyane</h3><div class="lbl">Tous les membres présents sur l'île reçoivent une notification.</div>
+ <form id="f"><label for="fw">Prière</label><select id="fw"><option>Chaharit</option><option selected>Minha</option><option>Arvit</option><option>Minha + Kaddish</option></select>
+ <label for="fh">Heure</label><input id="fh" value="18h30"><label for="fl">Lieu</label><input id="fl" value="Chabad, Gustavia">
+ <div class="btns"><button type="button" class="b" id="cancel">Annuler</button><button class="b pri">Envoyer</button></div></form>`;
+$('f').addEventListener('submit',e=>{e.preventDefault();const c={id:Date.now(),what:$('fw').value,when:'Aujourd’hui, '+$('fh').value,where:$('fl').value,by:'Rav Gurewitch',yes:['Rav Gurewitch'],no:[],me:null};S.calls.unshift(c);sheet(false);S.tab='min';render();setTimeout(()=>notify(c),500)});
+$('cancel').onclick=()=>sheet(false);$('scrim').onclick=()=>sheet(false);
+$('asRav').onclick=()=>sheet(true);
+$('replay').onclick=()=>{const c=S.calls[0];c.me=null;render();notify(c)};
+$('scr').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.tab){S.tab=t.dataset.tab;render()}
+ else if(t.dataset.call){const c=S.calls.find(x=>x.id==t.dataset.call);c.me=c.me==t.dataset.r?null:t.dataset.r;render();if('close' in t.dataset)$('notif').classList.remove('show')}
+ else if(t.dataset.ev){const e2=S.events[+t.dataset.ev],r=+t.dataset.r;e2.me=e2.me===r?null:r;render()}
+ else if(t.id=='ask')sheet(true)});
+$('clock').textContent=hm(now).replace(':',':');
+render();setTimeout(()=>notify(S.calls[0]),1200);
+}
+</script>
+</body>
+</html>
