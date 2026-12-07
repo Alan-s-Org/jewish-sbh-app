@@ -21,6 +21,15 @@ describe("connexion de développement", () => {
     expect(b.me.id).toBe(a.me.id);
   });
 
+  it("deux premières connexions simultanées donnent le même compte", async () => {
+    const [a, b] = await Promise.all([
+      call("auth.dev", { body: { name: "Simultané" } }),
+      call("auth.dev", { body: { name: "Simultané" } }),
+    ]);
+    expect([a.status, b.status]).toEqual([200, 200]);
+    expect(a.json.me.id).toBe(b.json.me.id);
+  });
+
   it("le Rav et les admins font partie de l'équipe", async () => {
     const { token } = await devLogin(call, "Rav Test", "rav");
     const r = await call("me.get", { token });

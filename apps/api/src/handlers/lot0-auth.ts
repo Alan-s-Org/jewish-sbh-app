@@ -23,7 +23,7 @@ export const handlers: Handlers = {
     if (!row) {
       const ravEmails = csv(env.RAV_EMAILS).map((e) => e.toLowerCase());
       const name = [body.givenName, body.familyName].filter(Boolean).join(" ").trim();
-      row = await db
+      const inserted = await db
         .insert(users)
         .values({
           id: uuidv7(now),
@@ -35,8 +35,12 @@ export const handlers: Handlers = {
           createdAt: now,
           updatedAt: now,
         })
+        .onConflictDoNothing({ target: users.appleSub })
         .returning()
         .get();
+      // Deux premières connexions simultanées : la seconde relit le compte créé par la première.
+      row = inserted ?? (await db.select().from(users).where(eq(users.appleSub, id.sub)).get());
+      if (!row) throw new ApiError("internal", "Création du compte impossible");
     } else if (id.email && id.email !== row.email) {
       row = await db
         .update(users)
@@ -53,7 +57,7 @@ export const handlers: Handlers = {
     const sub = `dev:${body.name.toLowerCase()}`;
     let row = await db.select().from(users).where(eq(users.appleSub, sub)).get();
     if (!row) {
-      row = await db
+      const inserted = await db
         .insert(users)
         .values({
           id: uuidv7(now),
@@ -64,8 +68,11 @@ export const handlers: Handlers = {
           createdAt: now,
           updatedAt: now,
         })
+        .onConflictDoNothing({ target: users.appleSub })
         .returning()
         .get();
+      row = inserted ?? (await db.select().from(users).where(eq(users.appleSub, sub)).get());
+      if (!row) throw new ApiError("internal", "Création du compte impossible");
     } else if (body.role && body.role !== row.role) {
       row = await db
         .update(users)
