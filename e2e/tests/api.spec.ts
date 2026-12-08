@@ -1,4 +1,4 @@
-import { apiUrl, bearer, devLogin, expect, hasApi, test } from "../support/fixtures";
+import { apiUrl, bearer, devLogin, expect, hasApi, sameOrigin, test } from "../support/fixtures";
 import { target } from "../support/target";
 
 // L'API vue de l'extérieur, par HTTP : Worker, base D1, sessions, CORS.
@@ -18,6 +18,7 @@ test.describe("API", () => {
   });
 
   test("autorise l'app web en CORS, et elle seule", async ({ request }) => {
+    test.skip(sameOrigin, "app web et API à la même adresse (staging) : pas de CORS entre elles");
     const preflight = (origin: string) =>
       request.fetch(apiUrl("/me"), {
         method: "OPTIONS",

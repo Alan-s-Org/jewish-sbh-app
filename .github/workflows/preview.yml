@@ -1,8 +1,8 @@
 name: Aperçu
 
-# Un aperçu par PR, sur Cloudflare : une version de l'API et de l'app web du staging, à une adresse
+# Un aperçu par PR, sur Cloudflare : une version du Worker du staging (app web + API de la PR), à une adresse
 # propre à la PR (pr-<n>-…), sans toucher au staging lui-même. L'aperçu lit la base D1 et le bucket R2
-# du staging. Un commentaire sur la PR donne les adresses.
+# du staging, et il est derrière Cloudflare Access comme lui. Un commentaire sur la PR donne les adresses.
 # Mode d'emploi : docs/CI.md.
 
 on:
@@ -44,23 +44,25 @@ jobs:
       - uses: actions/checkout@v5
         if: steps.token.outputs.ok == 'true'
 
-      - name: Compte Cloudflare et adresses du staging
+      - name: Compte Cloudflare, adresse du staging et jeton Cloudflare Access
         if: steps.token.outputs.ok == 'true'
         run: .github/scripts/cloudflare-env.sh
         env:
           ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ACCESS: "1"
 
       - name: Adresses de l'aperçu
         id: live
         if: steps.token.outputs.ok == 'true'
         run: |
           {
-            echo "PREVIEW_API_URL=https://$ALIAS-jewish-sbh-api-staging.$WORKERS_DOMAIN"
-            echo "PREVIEW_WEB_URL=https://$ALIAS-jewish-sbh-web-staging.$WORKERS_DOMAIN"
-            echo "PREVIEW_MOCK_URL=https://$ALIAS-mock-jewish-sbh-web-staging.$WORKERS_DOMAIN"
+            echo "PREVIEW_URL=https://$ALIAS-jewish-sbh-staging.$WORKERS_DOMAIN"
+            echo "PREVIEW_MOCK_URL=https://$ALIAS-mock-jewish-sbh-staging.$WORKERS_DOMAIN"
           } >> "$GITHUB_ENV"
-          # Un aperçu est une version des Workers du staging : il faut qu'ils existent déjà.
-          if curl --fail --silent --max-time 20 --output /dev/null "$STAGING_API_URL/health"; then
+          # Un aperçu est une version du Worker du staging : il faut qu'il existe déjà.
+          if curl --fail --silent --max-time 20 --output /dev/null \
+            --header "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" --header "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+            "$STAGING_API_URL/health"; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::Le staging ne répond pas encore : l'aperçu sera créé après son premier déploiement."
@@ -69,39 +71,45 @@ jobs:
       - uses: ./.github/actions/setup
         if: steps.live.outputs.ok == 'true'
 
-      - name: Version de l'API
+      - name: Version de la PR, app web et API
         if: steps.live.outputs.ok == 'true'
-        working-directory: apps/api
-        run: >-
-          pnpm exec wrangler versions upload --env staging
-          --preview-alias "$ALIAS" --tag "$ALIAS" --message "PR ${{ github.event.pull_request.number }} ${GITHUB_SHA::7}"
-          --var "CORS_ORIGINS:$PREVIEW_WEB_URL,http://localhost:5173"
-          --var "PUBLIC_URL:$PREVIEW_API_URL"
-
-      - name: Version de l'app web, branchée sur l'API de la PR
-        if: steps.live.outputs.ok == 'true'
+        # Pas de connexion Apple sur le staging ni sur ses aperçus : VITE_APPLE_SERVICE_ID reste vide.
         run: |
-          VITE_API_URL="$PREVIEW_API_URL" VITE_DEV_AUTH=1 VITE_MOCK=0 pnpm --filter @sbh/web build
+          VITE_API_URL="$PREVIEW_URL/api" VITE_DEV_AUTH=1 VITE_MOCK=0 VITE_APPLE_SERVICE_ID= pnpm --filter @sbh/web build
           cd apps/api
-          pnpm exec wrangler versions upload --config ../web/wrangler.jsonc \
-            --preview-alias "$ALIAS" --tag "$ALIAS" --message "PR ${{ github.event.pull_request.number }} ${GITHUB_SHA::7}"
+          pnpm exec wrangler versions upload --env staging \
+            --preview-alias "$ALIAS" --tag "$ALIAS" --message "PR ${{ github.event.pull_request.number }} ${GITHUB_SHA::7}" \
+            --var "PUBLIC_URL:$PREVIEW_URL/api" \
+            --var "ACCESS_TEAM_DOMAIN:$ACCESS_TEAM_DOMAIN" --var "ACCESS_AUD:$ACCESS_AUD"
 
       - name: Version de l'app web sur le faux serveur MSW
         id: mock
         # Le faux serveur arrive avec le Lot F : l'étape s'active toute seule quand il est là.
         if: steps.live.outputs.ok == 'true' && hashFiles('apps/web/src/mocks/browser.ts') != ''
         run: |
-          VITE_API_URL="$PREVIEW_API_URL" VITE_DEV_AUTH=1 VITE_MOCK=1 pnpm --filter @sbh/web build
+          VITE_API_URL="$PREVIEW_MOCK_URL/api" VITE_DEV_AUTH=1 VITE_MOCK=1 VITE_APPLE_SERVICE_ID= pnpm --filter @sbh/web build
           cd apps/api
-          pnpm exec wrangler versions upload --config ../web/wrangler.jsonc \
-            --preview-alias "$ALIAS-mock" --tag "$ALIAS-mock" --message "PR ${{ github.event.pull_request.number }} ${GITHUB_SHA::7} (faux serveur)"
+          pnpm exec wrangler versions upload --env staging \
+            --preview-alias "$ALIAS-mock" --tag "$ALIAS-mock" --message "PR ${{ github.event.pull_request.number }} ${GITHUB_SHA::7} (faux serveur)" \
+            --var "PUBLIC_URL:$PREVIEW_MOCK_URL/api" \
+            --var "ACCESS_TEAM_DOMAIN:$ACCESS_TEAM_DOMAIN" --var "ACCESS_AUD:$ACCESS_AUD"
           echo "done=true" >> "$GITHUB_OUTPUT"
 
-      - name: Vérifier que l'aperçu répond
+      - name: Vérifier que l'aperçu répond, et qu'il est fermé au public
         if: steps.live.outputs.ok == 'true'
         run: |
-          curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors "$PREVIEW_API_URL/health"
-          curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors --output /dev/null "$PREVIEW_WEB_URL/"
+          access=(--header "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" --header "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET")
+          curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors "${access[@]}" "$PREVIEW_URL/api/health"
+          echo
+          curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors "${access[@]}" --output /dev/null "$PREVIEW_URL/"
+          # Sans rien : Cloudflare Access renvoie vers sa page de connexion.
+          for url in "$PREVIEW_URL/" "$PREVIEW_URL/api/health"; do
+            read -r code location < <(curl --silent --output /dev/null --write-out '%{http_code} %{redirect_url}\n' "$url")
+            if [ "$code" != "302" ] || [[ "$location" != *cloudflareaccess.com/* ]]; then
+              echo "::error::L'aperçu n'est pas fermé par Cloudflare Access : une requête sans identification a reçu $code au lieu d'un renvoi vers la page de connexion."
+              exit 1
+            fi
+          done
 
       - name: Commenter la PR
         if: steps.live.outputs.ok == 'true'
@@ -113,12 +121,12 @@ jobs:
           marker="<!-- apercu-cloudflare -->"
           # Dépôt public : le sous-domaine workers.dev du compte n'est pas publié, seulement la forme de l'adresse.
           if [ "$MASK" = "0" ]; then
-            api="$PREVIEW_API_URL"; web="$PREVIEW_WEB_URL"; mock="$PREVIEW_MOCK_URL"
+            api="$PREVIEW_URL/api"; web="$PREVIEW_URL"; mock="$PREVIEW_MOCK_URL"
           else
-            suffix='<sous-domaine>.workers.dev`'
-            api="\`$ALIAS-jewish-sbh-api-staging.$suffix"
-            web="\`$ALIAS-jewish-sbh-web-staging.$suffix"
-            mock="\`$ALIAS-mock-jewish-sbh-web-staging.$suffix"
+            host='<sous-domaine>.workers.dev'
+            api="\`$ALIAS-jewish-sbh-staging.$host/api\`"
+            web="\`$ALIAS-jewish-sbh-staging.$host\`"
+            mock="\`$ALIAS-mock-jewish-sbh-staging.$host\`"
           fi
           {
             echo "$marker"
@@ -133,6 +141,8 @@ jobs:
               echo
               echo "Le dépôt est public : le sous-domaine workers.dev du compte Cloudflare n'est pas affiché ici. C'est le même que celui du staging."
             fi
+            echo
+            echo "L'aperçu est derrière Cloudflare Access, comme le staging : il s'ouvre pour les personnes autorisées sur le staging."
             if gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[].filename' | grep -q '^apps/api/migrations/'; then
               echo
               echo "> Cette PR ajoute une migration : elle n'est pas appliquée à la base du staging, donc l'aperçu de l'API peut échouer sur les tables concernées. Pour l'essayer en vrai, pose le label \`deploy-staging\`."
