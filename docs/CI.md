@@ -82,7 +82,7 @@ ouvert sur ces ports : en cas de résultat étrange, vérifier qu'il n'en reste 
 3. déploie l'API, avec le secret FCM s'il est fourni, et lui donne ses adresses (`CORS_ORIGINS`, `PUBLIC_URL`) ;
 4. charge les données de démonstration si la base est vide (`seed/dev.sql`, puis `seed/content/*.sql`) ;
 5. construit l'app web contre l'API du staging et la déploie ;
-6. lance les tests E2E contre le staging (job « E2E sur le staging »).
+6. lance les tests E2E contre le staging, dans le même job pour qu'aucun autre déploiement ne passe pendant les tests.
 
 À savoir :
 
