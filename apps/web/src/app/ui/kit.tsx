@@ -1,6 +1,7 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
+import { native } from "../../lib/native";
 import { BackIcon, ChevronIcon } from "./icons";
 
 /**
@@ -12,7 +13,21 @@ export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
 }
 
-/** Écran : titre en Fraunces, sous-titre, contenu. `back` affiche un bouton retour. */
+/** Hauteur de la barre d'état (zone sûre du haut), mesurée avec un élément témoin. */
+function safeAreaTop() {
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top);visibility:hidden";
+  document.body.appendChild(probe);
+  const h = probe.offsetHeight;
+  probe.remove();
+  return h;
+}
+
+/**
+ * Écran : grand titre en Fraunces, sous-titre, contenu. `back` affiche un bouton retour.
+ * Comme sur iOS, quand le grand titre sort par le haut, une barre fine et floutée prend le relais
+ * avec le titre en petit (et le retour).
+ */
 export function Screen({
   title,
   subtitle,
@@ -28,12 +43,99 @@ export function Screen({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  const chrome = native().chrome;
+  useEffect(() => {
+    const el = titleRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    // La barre fine prend le relais quand le grand titre est passé entièrement sous elle
+    // (sa hauteur réelle inclut la zone de la barre d'état, variable selon l'appareil).
+    // App iPhone : avec un retour, la barre native occupe le haut ; sans retour, elle est vide et le grand
+    // titre est juste sous la barre d'état, donc il bascule quand il passe sous celle-ci.
+    const barHeight = chrome
+      ? back
+        ? Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0
+        : safeAreaTop()
+      : (barRef.current?.offsetHeight ?? 0);
+    const io = new IntersectionObserver(([e]) => setCompact(e ? !e.isIntersecting : false), {
+      rootMargin: `-${barHeight}px 0px 0px 0px`,
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [chrome, back]);
+  const goBack = () => (typeof back === "string" ? navigate(back) : navigate(-1));
+  const goBackRef = useRef(goBack);
+  goBackRef.current = goBack;
+
+  // App iPhone : la barre de titre native affiche le titre et le retour (titre relu dans le h1 rendu).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: le titre change le texte du h1 lu ici.
+  useEffect(() => {
+    if (!chrome) return;
+    chrome.setTitleBar({
+      title: titleRef.current?.textContent ?? "",
+      back: back ? t("common.back") : null,
+      compact,
+      visible: true,
+    });
+  }, [chrome, back, compact, title, t]);
+  useEffect(() => {
+    if (!chrome || !back) return;
+    return chrome.onBack(() => goBackRef.current());
+  }, [chrome, back]);
+  useEffect(() => {
+    if (!chrome) return;
+    return () => chrome.setTitleBar({ title: "", back: null, compact: false, visible: true });
+  }, [chrome]);
+
+  if (chrome) {
+    return (
+      <div className="flex flex-col gap-3">
+        {/* Place de la barre de titre native (retour), comme sur iOS au-dessus du grand titre. */}
+        {back && <div aria-hidden className="h-8" />}
+        <header className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 ref={titleRef} className="text-3xl break-words">
+              {title}
+            </h1>
+            {subtitle && <p className="mt-1 text-sm text-mut">{subtitle}</p>}
+          </div>
+          {actions}
+        </header>
+        {children}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-3">
+      <div
+        ref={barRef}
+        aria-hidden={!compact}
+        inert={!compact}
+        className={cx(
+          "fixed inset-x-0 top-0 z-30 border-line border-b bg-card/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 transition-opacity duration-200",
+          compact ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
+      >
+        <div className="relative mx-auto flex h-11 max-w-lg items-center justify-center px-12">
+          {back && (
+            <button
+              type="button"
+              onClick={goBack}
+              aria-label={t("common.back")}
+              className="absolute left-1 flex h-11 items-center rounded-lg px-2 text-lagon-ink"
+            >
+              <BackIcon className="size-6" />
+            </button>
+          )}
+          <span className="truncate font-semibold text-[17px]">{title}</span>
+        </div>
+      </div>
       {back && (
         <button
           type="button"
-          onClick={() => (typeof back === "string" ? navigate(back) : navigate(-1))}
+          onClick={goBack}
           className="-ml-2 flex min-h-11 w-fit items-center gap-1 rounded-lg px-2 font-medium text-lagon-ink"
         >
           <BackIcon className="size-5" />
@@ -42,7 +144,9 @@ export function Screen({
       )}
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-3xl break-words">{title}</h1>
+          <h1 ref={titleRef} className="text-3xl break-words">
+            {title}
+          </h1>
           {subtitle && <p className="mt-1 text-sm text-mut">{subtitle}</p>}
         </div>
         {actions}

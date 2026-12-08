@@ -131,7 +131,7 @@ jobs:
       - name: Déployer l'app web
         working-directory: apps/api
         run: >-
-          pnpm exec wrangler deploy --config ../web/wrangler.jsonc --env production
+          pnpm exec wrangler deploy --config ../web/wrangler.jsonc
           --tag "${GITHUB_SHA::7}" --message "${GITHUB_REF_NAME} ${GITHUB_SHA::7}"
 
       - name: Vérifier la production

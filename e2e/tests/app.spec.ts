@@ -1,4 +1,4 @@
-import { expect, greeting, signIn, test } from "../support/fixtures";
+import { expect, greeting, signIn, test, throughAccess } from "../support/fixtures";
 
 // L'app web dans un navigateur, au gabarit d'un téléphone. Ces parcours valent pour les trois cibles :
 // pile complète locale, faux serveur MSW, staging.
@@ -12,6 +12,7 @@ test.describe("App web", () => {
 
   test("suit la langue du téléphone", async ({ browser }) => {
     const context = await browser.newContext({ locale: "en-US" });
+    await throughAccess(context);
     const page = await context.newPage();
     await page.goto("/");
     await expect(page.getByLabel("First name")).toBeVisible();

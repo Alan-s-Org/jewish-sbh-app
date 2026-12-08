@@ -61,7 +61,7 @@ function renderBlock(block: string): ReactNode {
   );
 }
 
-const TOKEN = /\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
+const TOKEN = /\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|\*([^*]+)\*|(?<![\p{L}\d])_([^_]+)_(?![\p{L}\d])/gu;
 
 function inline(text: string): ReactNode[] {
   const out: ReactNode[] = [];
@@ -69,7 +69,8 @@ function inline(text: string): ReactNode[] {
   let k = 0;
   for (const m of text.matchAll(TOKEN)) {
     if (m.index > last) out.push(text.slice(last, m.index));
-    const [, label, href, bold, em] = m;
+    const [, label, href, bold, star, underscore] = m;
+    const em = star ?? underscore;
     if (label !== undefined && href !== undefined) out.push(<MdLink key={k++} href={href} label={label} />);
     else if (bold !== undefined) out.push(<strong key={k++}>{bold}</strong>);
     else if (em !== undefined) out.push(<em key={k++}>{em}</em>);
