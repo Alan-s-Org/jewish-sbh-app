@@ -1,0 +1,159 @@
+name: Staging
+
+# Déploie le staging sur Cloudflare (API + base D1 + app web), puis le teste avec Playwright.
+# - à chaque fusion dans main ;
+# - pour une PR qui porte le label « deploy-staging » (pour l'essayer avant de fusionner) ;
+# - à la main (onglet Actions), avec l'option de recharger les données de démonstration.
+# Mode d'emploi : docs/CI.md.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [labeled, synchronize]
+  workflow_dispatch:
+    inputs:
+      reseed:
+        description: Recharger les données de démonstration (efface appels, événements et sessions du staging)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  # Dépôt public : le compte Cloudflare et ses adresses sont masqués dans les journaux.
+  MASK: ${{ github.event.repository.private && '0' || '1' }}
+
+jobs:
+  config:
+    name: Vérifier les accès
+    if: >-
+      github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'deploy-staging') &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      ready: ${{ steps.token.outputs.ready }}
+    steps:
+      - id: token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Secret CLOUDFLARE_API_TOKEN absent : le staging n'est pas déployé. Voir docs/CI.md."
+          fi
+
+  deploy:
+    name: Déployer et tester
+    needs: config
+    if: needs.config.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Un seul déploiement du staging à la fois, tests E2E compris : un autre run ne peut pas changer le
+    # staging pendant qu'on le teste. S'il y en a plusieurs en attente, le plus récent gagne.
+    concurrency:
+      group: staging-deploy
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - name: Compte Cloudflare et adresses du staging
+        run: .github/scripts/cloudflare-env.sh
+        env:
+          ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Types, lint, tests
+        run: pnpm check
+
+      - name: Migrations D1
+        working-directory: apps/api
+        run: pnpm exec wrangler d1 migrations apply DB --env staging --remote
+
+      - name: Secrets du Worker
+        id: secrets
+        env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT_STAGING }}
+        run: |
+          if [ -n "$FCM_SERVICE_ACCOUNT" ]; then
+            jq -n --arg fcm "$FCM_SERVICE_ACCOUNT" '{FCM_SERVICE_ACCOUNT: $fcm}' > "$RUNNER_TEMP/secrets.json"
+            echo "args=--secrets-file $RUNNER_TEMP/secrets.json" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Secret FCM_SERVICE_ACCOUNT_STAGING absent : les notifications du staging sont seulement journalisées."
+          fi
+
+      - name: Déployer l'API
+        working-directory: apps/api
+        # CORS_ORIGINS et PUBLIC_URL portent les adresses du staging, absentes de wrangler.jsonc.
+        run: >-
+          pnpm exec wrangler deploy --env staging ${{ steps.secrets.outputs.args }}
+          --var "CORS_ORIGINS:$STAGING_WEB_URL,http://localhost:5173,capacitor://localhost,https://localhost"
+          --var "PUBLIC_URL:$STAGING_API_URL"
+          --tag "${GITHUB_SHA::7}" --message "${GITHUB_REF_NAME} ${GITHUB_SHA::7}"
+
+      - name: Données de démonstration
+        working-directory: apps/api
+        env:
+          RESEED: ${{ inputs.reseed }}
+        run: |
+          count=$(pnpm exec wrangler d1 execute DB --env staging --remote --json \
+            --command "SELECT count(*) AS n FROM users WHERE apple_sub = 'dev:rav'" | jq '.[0].results[0].n')
+          if [ "$count" = "0" ] || [ "$RESEED" = "true" ]; then
+            for file in seed/dev.sql seed/content/*.sql; do
+              [ -f "$file" ] || continue
+              pnpm exec wrangler d1 execute DB --env staging --remote --yes --file "$file"
+            done
+          else
+            echo "Données déjà présentes ($count compte Rav de démonstration) : rien à charger."
+          fi
+
+      - name: Construire l'app web
+        # VITE_DEV_AUTH montre la connexion de test (le staging tourne avec DEV_AUTH=1).
+        run: VITE_API_URL="$STAGING_API_URL" VITE_DEV_AUTH=1 VITE_MOCK=0 pnpm --filter @sbh/web build
+
+      - name: Déployer l'app web
+        working-directory: apps/api
+        run: >-
+          pnpm exec wrangler deploy --config ../web/wrangler.jsonc
+          --tag "${GITHUB_SHA::7}" --message "${GITHUB_REF_NAME} ${GITHUB_SHA::7}"
+
+      - name: Résumé
+        run: |
+          {
+            echo "### Staging déployé"
+            echo "Version \`${GITHUB_SHA::7}\` (${GITHUB_REF_NAME})"
+            if [ "$MASK" = "0" ]; then
+              echo "- App web : $STAGING_WEB_URL"
+              echo "- API : $STAGING_API_URL"
+            else
+              echo "- App web : \`jewish-sbh-web-staging.<sous-domaine>.workers.dev\`"
+              echo "- API : \`jewish-sbh-api-staging.<sous-domaine>.workers.dev\`"
+              echo
+              echo "Le dépôt est public : le sous-domaine workers.dev du compte n'est pas affiché. Il se lit dans le tableau de bord Cloudflare (Workers & Pages)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Installer Chromium
+        run: pnpm --filter @sbh/e2e exec playwright install --with-deps chromium
+      - name: Attendre que le staging réponde
+        run: |
+          curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors "$STAGING_API_URL/health"
+          curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors --output /dev/null "$STAGING_WEB_URL/"
+      - name: Playwright contre le staging
+        run: E2E_WEB_URL="$STAGING_WEB_URL" E2E_API_URL="$STAGING_API_URL" pnpm --filter @sbh/e2e e2e:remote
+      - name: Garder le rapport en cas d'échec
+        # Le rapport contient les adresses du staging : pas d'artefact téléchargeable sur un dépôt public.
+        if: failure() && github.event.repository.private
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapport-e2e-staging
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
