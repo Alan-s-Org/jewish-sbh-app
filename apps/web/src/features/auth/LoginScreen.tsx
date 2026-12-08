@@ -67,8 +67,7 @@ export function LoginScreen() {
 
       {apple ? (
         <Button
-          variant="secondary"
-          className="border-ink bg-ink text-app"
+          variant="apple"
           onClick={appleLogin}
           disabled={busy}
         >
