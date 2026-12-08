@@ -1,0 +1,231 @@
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useNavigate } from "react-router";
+import { BackIcon, ChevronIcon } from "./icons";
+
+/**
+ * Composants de base, partagés par tous les écrans (lots F, G, H).
+ * Couleurs : lagon, corail, card, app, ink, mut, line (voir index.css).
+ */
+
+export function cx(...c: (string | false | null | undefined)[]) {
+  return c.filter(Boolean).join(" ");
+}
+
+/** Écran : titre en Fraunces, sous-titre, contenu. `back` affiche un bouton retour. */
+export function Screen({
+  title,
+  subtitle,
+  back,
+  actions,
+  children,
+}: {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  back?: boolean | string;
+  actions?: ReactNode;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  return (
+    <div className="flex flex-col gap-3">
+      {back && (
+        <button
+          type="button"
+          onClick={() => (typeof back === "string" ? navigate(back) : navigate(-1))}
+          className="-ml-2 flex min-h-11 w-fit items-center gap-1 rounded-lg px-2 font-medium text-lagon-ink"
+        >
+          <BackIcon className="size-5" />
+          {t("common.back")}
+        </button>
+      )}
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-3xl break-words">{title}</h1>
+          {subtitle && <p className="mt-1 text-sm text-mut">{subtitle}</p>}
+        </div>
+        {actions}
+      </header>
+      {children}
+    </div>
+  );
+}
+
+export function Card({ className, children }: { className?: string; children: ReactNode }) {
+  return <section className={cx("rounded-[18px] bg-card p-4 shadow-sm", className)}>{children}</section>;
+}
+
+type Variant = "primary" | "secondary" | "lagon" | "ghost";
+
+const variants: Record<Variant, string> = {
+  primary: "bg-corail border-corail text-white",
+  lagon: "bg-lagon border-lagon text-white",
+  secondary: "bg-card border-line text-ink",
+  ghost: "bg-transparent border-transparent text-lagon-ink",
+};
+
+export function Button({
+  variant = "secondary",
+  className,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={cx(
+        "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-[1.5px] px-4 font-semibold text-[15px] disabled:opacity-50",
+        variants[variant],
+        className,
+      )}
+    />
+  );
+}
+
+/** Lien externe en forme de bouton (WhatsApp, téléphone, dons). */
+export function LinkButton({
+  href,
+  variant = "secondary",
+  className,
+  children,
+}: {
+  href: string;
+  variant?: Variant;
+  className?: string;
+  children: ReactNode;
+}) {
+  const external = /^https?:/.test(href);
+  return (
+    <a
+      href={href}
+      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      className={cx(
+        "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-[1.5px] px-4 font-semibold text-[15px] no-underline",
+        variants[variant],
+        className,
+      )}
+    >
+      {children}
+    </a>
+  );
+}
+
+export function Pill({
+  tone = "lagon",
+  children,
+}: {
+  tone?: "lagon" | "corail" | "mut";
+  children: ReactNode;
+}) {
+  const tones = {
+    lagon: "bg-lagon-soft text-lagon-ink",
+    corail: "bg-corail-soft text-corail-ink",
+    mut: "bg-line text-mut",
+  };
+  return (
+    <span
+      className={cx("inline-block shrink-0 rounded-full px-2.5 py-0.5 font-semibold text-xs", tones[tone])}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Ligne de liste cliquable avec chevron. */
+export function ListLink({
+  to,
+  icon,
+  title,
+  subtitle,
+  aside,
+}: {
+  to: string;
+  icon?: ReactNode;
+  title: ReactNode;
+  subtitle?: ReactNode;
+  aside?: ReactNode;
+}) {
+  return (
+    <Link
+      to={to}
+      className="flex min-h-14 items-center gap-3 border-line border-b py-2.5 text-ink no-underline last:border-b-0"
+    >
+      {icon && <span className="text-lagon-ink [&>svg]:size-6">{icon}</span>}
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{title}</span>
+        {subtitle && <span className="block text-sm text-mut">{subtitle}</span>}
+      </span>
+      {aside}
+      <ChevronIcon className="size-5 shrink-0 text-mut" />
+    </Link>
+  );
+}
+
+/** Pastille de date des listes d'événements. */
+export function DateBadge({ day, month }: { day: string; month: string }) {
+  return (
+    <div className="w-13 shrink-0 rounded-xl bg-lagon-soft py-1.5 text-center font-bold text-lagon-ink leading-tight">
+      <span className="block font-serif text-[22px]">{day}</span>
+      <span className="text-sm">{month}</span>
+    </div>
+  );
+}
+
+export function Field({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  error?: string | null;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: le contrôle est passé en enfant. */}
+      <label className="flex flex-col gap-1">
+        <span className="text-sm text-mut">{label}</span>
+        {children}
+      </label>
+      {hint && !error && <span className="text-xs text-mut">{hint}</span>}
+      {error && (
+        <span role="alert" className="text-sm text-corail-ink">
+          {error}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export const inputClass =
+  "min-h-11 w-full rounded-xl border-[1.5px] border-line bg-app px-3 text-base text-ink placeholder:text-mut";
+
+export function Checkbox({
+  checked,
+  onChange,
+  label,
+  hint,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  hint?: string;
+}) {
+  return (
+    <label className="flex min-h-11 items-start gap-3 py-1">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5 size-5 shrink-0 accent-lagon"
+      />
+      <span>
+        <span className="block">{label}</span>
+        {hint && <span className="block text-sm text-mut">{hint}</span>}
+      </span>
+    </label>
+  );
+}
