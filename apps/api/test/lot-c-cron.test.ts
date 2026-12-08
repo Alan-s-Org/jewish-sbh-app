@@ -16,7 +16,7 @@ import {
   users,
 } from "../src/db/schema";
 import { formatTime, localParts, localToInstant, MINUTE } from "../src/handlers/c/time";
-import { LogTransport, PushNotifier } from "../src/notify/fcm";
+import { LogTransport, PushNotifier, type PushTransport } from "../src/notify/fcm";
 
 const db = getDb(env.DB);
 
@@ -185,6 +185,23 @@ describe("relance 30 minutes avant un appel incomplet", () => {
   });
 });
 
+describe("panne de FCM", () => {
+  it("une relance qui n'a pu partir nulle part est retentée au passage suivant", async () => {
+    await addCall("c1", at("2026-12-09", "18:30"));
+    const failing: PushTransport = { send: async () => "error" };
+    notifier = new PushNotifier(db, failing);
+    await runAll(at("2026-12-09", "18:00"), never);
+    const row = await db.select().from(calls).where(eq(calls.id, "c1")).get();
+    expect(row?.remindedAt).toBeNull();
+
+    notifier = new PushNotifier(db, transport);
+    await runAll(at("2026-12-09", "18:15"), never);
+    expect(recipients("call")).toEqual(["r1", "r2", "rav", "tourist"]);
+    const after = await db.select().from(calls).where(eq(calls.id, "c1")).get();
+    expect(after?.remindedAt).toBe(at("2026-12-09", "18:15"));
+  });
+});
+
 describe("rappel la veille d'un événement", () => {
   it("prévient ceux qui ont répondu Oui ou Peut-être, une seule fois", async () => {
     await addEvent("e1", at("2026-12-10", "19:00"), { r1: "yes", r2: "maybe", rav: "no", gone: "yes" });
@@ -228,6 +245,19 @@ describe("rappel du vendredi", () => {
     expect(fr?.title).toBe("Chabbat Chalom");
     expect(fr?.body).toBe("Allumage des bougies ce soir à 17h22.");
     expect(sent().find((s) => s.user === "r2")?.push.body).toBe("Candle lighting tonight at 5:22 PM.");
+  });
+
+  it("avancé au jeudi quand une fête tombe le vendredi : « demain soir »", async () => {
+    // Faux jour de fête : du jeudi 17h30 au vendredi soir.
+    const holiday: QuietCheck = (t) => t >= at("2026-12-10", "17:30") && t < at("2026-12-11", "18:30");
+    for (let t = at("2026-12-10", "12:00"); t < at("2026-12-11", "17:00"); t += 15 * MINUTE) {
+      await runAll(t + 7_000, holiday);
+    }
+    expect(recipients("shabbat")).toEqual(["r1", "r2", "rav", "tourist"]);
+    expect(sent().find((s) => s.user === "r1")?.push.body).toBe("Allumage des bougies demain soir à 17h22.");
+    expect(sent().find((s) => s.user === "r2")?.push.body).toBe(
+      "Candle lighting tomorrow evening at 5:22 PM.",
+    );
   });
 
   it("abandonné après 16h s'il n'a pas pu partir", async () => {

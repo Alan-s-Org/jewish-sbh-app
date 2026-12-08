@@ -77,16 +77,22 @@ export function eventReminder(
   };
 }
 
-/** Rappel du vendredi midi, avec l'heure d'allumage si le calendrier la connaît. */
-export function fridayReminder(candleLighting: number | null): PushMessage {
+/**
+ * Rappel du vendredi midi, avec l'heure d'allumage si le calendrier la connaît.
+ * `sentAt` et `friday` : quand le rappel est avancé au jeudi (fête le vendredi), il dit « demain soir ».
+ */
+export function fridayReminder(candleLighting: number | null, sentAt: number, friday: number): PushMessage {
+  const early = localParts(sentAt).date !== localParts(friday).date;
+  const when = (l: Lang) =>
+    l === "fr" ? (early ? "demain soir" : "ce soir") : early ? "tomorrow evening" : "tonight";
   return {
     title: both((l) => (l === "fr" ? "Chabbat Chalom" : "Shabbat Shalom")),
     body: both((l) => {
       if (candleLighting === null) {
-        return l === "fr" ? "Chabbat commence ce soir." : "Shabbat begins this evening.";
+        return l === "fr" ? `Chabbat commence ${when(l)}.` : `Shabbat begins ${when(l)}.`;
       }
       const t = formatTime(candleLighting, l);
-      return l === "fr" ? `Allumage des bougies ce soir à ${t}.` : `Candle lighting tonight at ${t}.`;
+      return l === "fr" ? `Allumage des bougies ${when(l)} à ${t}.` : `Candle lighting ${when(l)} at ${t}.`;
     }),
     data: { kind: "shabbat", deeplink: "/" },
   };

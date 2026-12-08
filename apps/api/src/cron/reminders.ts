@@ -7,7 +7,7 @@ import { MINYAN_SIZE } from "@sbh/shared";
 import { shabbatTimes } from "@sbh/shared/calendar";
 import { and, eq, gt, inArray, isNull, lte } from "drizzle-orm";
 import type { CronCtx } from "../cron";
-import { callResponses, calls, eventResponses, events, users } from "../db/schema";
+import { callResponses, calls, eventResponses, events, notificationLog, users } from "../db/schema";
 import { callReminder, eventReminder, fridayReminder } from "../handlers/c/messages";
 import { DAY, HOUR, localParts, localToInstant, MINUTE } from "../handlers/c/time";
 import { isOnIsland } from "../lib/users";
@@ -41,6 +41,11 @@ async function activeUsers(ctx: CronCtx) {
     })
     .from(users)
     .where(isNull(users.deletedAt));
+}
+
+async function isLogged(ctx: CronCtx, key: string) {
+  const row = await ctx.db.select().from(notificationLog).where(eq(notificationLog.key, key)).get();
+  return row !== undefined;
 }
 
 /** Relance 30 minutes avant un appel ouvert qui n'a pas encore ses 10 « je viens ». */
@@ -80,10 +85,12 @@ export async function remindIncompleteCalls(ctx: CronCtx, opts: ReminderOptions 
       .filter((u) => !answered.has(u.id) && (call.audience === "all" || isOnIsland(u, now)))
       .map((u) => u.id);
 
-    await ctx.notify.send(recipients, callReminder({ ...call, missing: MINYAN_SIZE - yes }), {
-      dedupeKey: `call-reminder:${call.id}`,
-    });
-    await ctx.db.update(calls).set({ remindedAt: now }).where(eq(calls.id, call.id));
+    const dedupeKey = `call-reminder:${call.id}`;
+    await ctx.notify.send(recipients, callReminder({ ...call, missing: MINYAN_SIZE - yes }), { dedupeKey });
+    // Clé libérée après un échec complet : remindedAt reste vide pour que le prochain passage réessaie.
+    if (await isLogged(ctx, dedupeKey)) {
+      await ctx.db.update(calls).set({ remindedAt: now }).where(eq(calls.id, call.id));
+    }
   }
 }
 
@@ -154,5 +161,5 @@ export async function remindFriday(ctx: CronCtx, opts: ReminderOptions = {}) {
 
   const recipients = (await activeUsers(ctx)).filter((u) => isOnIsland(u, now)).map((u) => u.id);
   const candle = (opts.candleLighting ?? defaultCandleLighting)(target);
-  await ctx.notify.send(recipients, fridayReminder(candle), { dedupeKey: `friday:${friday}` });
+  await ctx.notify.send(recipients, fridayReminder(candle, now, target), { dedupeKey: `friday:${friday}` });
 }

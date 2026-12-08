@@ -230,6 +230,7 @@ export class PushNotifier implements Notifier {
     };
 
     let sent = 0;
+    let failed = 0;
     const dead: string[] = [];
     for (let i = 0; i < targets.length; i += SEND_CONCURRENCY) {
       const batch = targets.slice(i, i + SEND_CONCURRENCY);
@@ -246,13 +247,21 @@ export class PushNotifier implements Notifier {
       batch.forEach((t, j) => {
         if (results[j] === "ok") sent++;
         else if (results[j] === "unregistered") dead.push(t.token);
+        else failed++;
       });
     }
 
     for (let i = 0; i < dead.length; i += SQL_CHUNK) {
       await this.db.delete(devices).where(inArray(devices.token, dead.slice(i, i + SQL_CHUNK)));
     }
+    // Panne passagère (OAuth, FCM) : rien n'est parti. On libère la clé pour que le prochain passage réessaie.
+    // Si au moins un appareil a reçu le message, la clé reste prise pour ne pas envoyer de doublon aux autres.
+    if (opts?.dedupeKey && sent === 0 && failed > 0) await this.release(opts.dedupeKey);
     return { sent };
+  }
+
+  private async release(key: string) {
+    await this.db.delete(notificationLog).where(eq(notificationLog.key, key));
   }
 
   /** Réserve la clé dans notification_log ; faux si un autre passage l'a déjà prise. */

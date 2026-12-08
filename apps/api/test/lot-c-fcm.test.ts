@@ -214,6 +214,30 @@ describe("FcmClient + PushNotifier", () => {
     expect(server.sends()).toHaveLength(1);
   });
 
+  it("une panne complète libère la clé : le passage suivant réessaie", async () => {
+    await addUser("u1", "fr", ["tok-1"]);
+    let down = true;
+    const server = fakeServer(publicKey, () =>
+      down ? new Response("unavailable", { status: 503 }) : Response.json({}),
+    );
+    const notifier = new PushNotifier(db, new FcmClient(sa, { fetch: server.fetch, endpoint: ENDPOINT }));
+    expect(await notifier.send(["u1"], callMsg, { dedupeKey: "k-retry" })).toEqual({ sent: 0 });
+    expect(await db.select().from(notificationLog)).toHaveLength(0);
+    down = false;
+    expect(await notifier.send(["u1"], callMsg, { dedupeKey: "k-retry" })).toEqual({ sent: 1 });
+    expect(await notifier.send(["u1"], callMsg, { dedupeKey: "k-retry" })).toEqual({ sent: 0 });
+  });
+
+  it("un échec partiel garde la clé pour ne pas renvoyer aux appareils déjà servis", async () => {
+    await addUser("u1", "fr", ["tok-ok", "tok-ko"]);
+    const server = fakeServer(publicKey, (token) =>
+      token === "tok-ko" ? new Response("oops", { status: 500 }) : Response.json({}),
+    );
+    const notifier = new PushNotifier(db, new FcmClient(sa, { fetch: server.fetch, endpoint: ENDPOINT }));
+    expect(await notifier.send(["u1"], callMsg, { dedupeKey: "k-partial" })).toEqual({ sent: 1 });
+    expect(await db.select().from(notificationLog)).toHaveLength(1);
+  });
+
   it("envoie plus de 100 destinataires (requêtes D1 découpées)", async () => {
     const ids = Array.from({ length: 150 }, (_, i) => `bulk-${i}`);
     for (const id of ids) await addUser(id, "en", [`tok-${id}`]);
