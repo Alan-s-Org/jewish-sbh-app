@@ -49,24 +49,34 @@ export const EventListQuery = z.object({
   pastDays: z.coerce.number().int().min(0).max(365).optional(),
 });
 
-const EventFields = z.object({
+/** Champs d'un événement, sans valeurs par défaut (sinon un PATCH partiel écraserait les champs absents). */
+const eventFields = {
   title: I18nTextInput,
-  body: I18nText.default({ fr: "", en: "" }),
+  body: I18nText,
   startsAt: Timestamp,
-  endsAt: Timestamp.nullable().default(null),
-  place: z.string().trim().max(120).default(""),
-  imageKey: z.string().max(200).nullable().default(null),
-  /** Envoyer la notification « nouvel événement » à tous les membres. */
-  notify: z.boolean().default(true),
-});
+  endsAt: Timestamp.nullable(),
+  place: z.string().trim().max(120),
+  imageKey: z.string().max(200).nullable(),
+};
 
-export const CreateEvent = EventFields.refine((v) => v.endsAt == null || v.endsAt >= v.startsAt, {
-  message: "La fin doit suivre le début",
-  path: ["endsAt"],
-});
+export const CreateEvent = z
+  .object({
+    ...eventFields,
+    body: eventFields.body.default({ fr: "", en: "" }),
+    endsAt: eventFields.endsAt.default(null),
+    place: eventFields.place.default(""),
+    imageKey: eventFields.imageKey.default(null),
+    /** Envoyer la notification « nouvel événement » à tous les membres. */
+    notify: z.boolean().default(true),
+  })
+  .refine((v) => v.endsAt == null || v.endsAt >= v.startsAt, {
+    message: "La fin doit suivre le début",
+    path: ["endsAt"],
+  });
 export type CreateEvent = z.infer<typeof CreateEvent>;
 
-export const UpdateEvent = EventFields.omit({ notify: true }).partial();
+/** PATCH : seules les clés envoyées sont présentes après validation. */
+export const UpdateEvent = z.object(eventFields).partial();
 export type UpdateEvent = z.infer<typeof UpdateEvent>;
 
 export const RespondEvent = z.object({ answer: EventAnswer });
