@@ -1,5 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
+  // Premier niveau : développement local et production. Le staging est plus bas (env.staging) ; voir docs/CI.md.
   "name": "jewish-sbh-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
@@ -26,6 +27,36 @@
     "PUBLIC_URL": "http://localhost:8787",
     // "1" active POST /auth/dev. Jamais en production.
     "DEV_AUTH": "0"
-  }
+  },
   // Secrets (wrangler secret put) : FCM_SERVICE_ACCOUNT (Lot C).
+
+  // Staging : Worker, base D1 et bucket R2 à part, déployés par la CI à chaque fusion dans main.
+  // Les liaisons et les variables ne s'héritent pas : tout est répété ici.
+  "env": {
+    "staging": {
+      "name": "jewish-sbh-api-staging",
+      "workers_dev": true,
+      // Aperçus de PR : une version du Worker par PR, à l'adresse pr-<n>-jewish-sbh-api-staging.<sous-domaine>.workers.dev.
+      "preview_urls": true,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "jewish-sbh-staging",
+          "database_id": "95a9128c-1d07-492f-b740-20ebb67b182e",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "jewish-sbh-media-staging" }],
+      "vars": {
+        "APPLE_AUDIENCES": "com.jewishsbh.app",
+        "RAV_EMAILS": "",
+        // L'adresse workers.dev dépend du compte Cloudflare : elle n'est pas écrite dans le dépôt (public).
+        // Au déploiement, la CI ajoute l'app web du staging à CORS_ORIGINS et fixe PUBLIC_URL (--var).
+        "CORS_ORIGINS": "http://localhost:5173,capacitor://localhost,https://localhost",
+        "PUBLIC_URL": "http://localhost:8787",
+        // Connexion de test ouverte : le staging ne contient que des données fictives.
+        "DEV_AUTH": "1"
+      }
+    }
+  }
 }

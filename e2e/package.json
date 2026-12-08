@@ -1,0 +1,17 @@
+{
+  "name": "@sbh/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "e2e": "playwright test",
+    "e2e:mock": "E2E_TARGET=mock playwright test",
+    "e2e:remote": "E2E_TARGET=remote playwright test",
+    "serve:api": "pnpm --filter @sbh/api exec node ../../e2e/support/serve-api.mjs",
+    "serve:web": "pnpm --filter @sbh/web exec node ../../e2e/support/serve-web.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "typescript": "5.9.3"
+  }
+}
