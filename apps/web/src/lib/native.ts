@@ -24,6 +24,9 @@ export interface Position {
   accuracy?: number;
 }
 
+/** Retour haptique : `selection` (onglet, choix), `light` (toucher), `success` / `warning` (réponse envoyée, erreur). */
+export type HapticKind = "selection" | "light" | "success" | "warning";
+
 export interface NativeBridge {
   /** "ios", "android" ou "web". */
   platform: "ios" | "android" | "web";
@@ -41,6 +44,8 @@ export interface NativeBridge {
   share?: (data: { title?: string; text: string; url?: string }) => Promise<void>;
   /** Ouvre un lien externe (navigateur système). */
   openUrl?: (url: string) => void;
+  /** Retour haptique (Taptic Engine sur iPhone). Absent sur le web : rien ne se passe. */
+  haptic?: (kind: HapticKind) => void;
 }
 
 export const webStorage: KeyValueStore = {
@@ -64,4 +69,9 @@ export function native(): NativeBridge {
 export function openExternal(url: string) {
   if (bridge.openUrl) bridge.openUrl(url);
   else window.open(url, "_blank", "noopener");
+}
+
+/** Petite vibration du téléphone ; sans effet sur le web. Ex. : `haptic("success")` après une réponse « je viens ». */
+export function haptic(kind: HapticKind) {
+  bridge.haptic?.(kind);
 }

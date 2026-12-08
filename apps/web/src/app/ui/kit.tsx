@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { BackIcon, ChevronIcon } from "./icons";
@@ -12,7 +12,11 @@ export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
 }
 
-/** Écran : titre en Fraunces, sous-titre, contenu. `back` affiche un bouton retour. */
+/**
+ * Écran : grand titre en Fraunces, sous-titre, contenu. `back` affiche un bouton retour.
+ * Comme sur iOS, quand le grand titre sort par le haut, une barre fine et floutée prend le relais
+ * avec le titre en petit (et le retour).
+ */
 export function Screen({
   title,
   subtitle,
@@ -28,12 +32,46 @@ export function Screen({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const el = titleRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setCompact(!e?.isIntersecting), {
+      rootMargin: "-90px 0px 0px 0px",
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const goBack = () => (typeof back === "string" ? navigate(back) : navigate(-1));
   return (
     <div className="flex flex-col gap-3">
+      <div
+        aria-hidden={!compact}
+        inert={!compact}
+        className={cx(
+          "fixed inset-x-0 top-0 z-30 border-line border-b bg-card/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 transition-opacity duration-200",
+          compact ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
+      >
+        <div className="relative mx-auto flex h-11 max-w-lg items-center justify-center px-12">
+          {back && (
+            <button
+              type="button"
+              onClick={goBack}
+              aria-label={t("common.back")}
+              className="absolute left-1 flex h-11 items-center rounded-lg px-2 text-lagon-ink"
+            >
+              <BackIcon className="size-6" />
+            </button>
+          )}
+          <span className="truncate font-semibold text-[17px]">{title}</span>
+        </div>
+      </div>
       {back && (
         <button
           type="button"
-          onClick={() => (typeof back === "string" ? navigate(back) : navigate(-1))}
+          onClick={goBack}
           className="-ml-2 flex min-h-11 w-fit items-center gap-1 rounded-lg px-2 font-medium text-lagon-ink"
         >
           <BackIcon className="size-5" />
@@ -42,7 +80,9 @@ export function Screen({
       )}
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-3xl break-words">{title}</h1>
+          <h1 ref={titleRef} className="text-3xl break-words">
+            {title}
+          </h1>
           {subtitle && <p className="mt-1 text-sm text-mut">{subtitle}</p>}
         </div>
         {actions}
@@ -56,13 +96,15 @@ export function Card({ className, children }: { className?: string; children: Re
   return <section className={cx("rounded-[18px] bg-card p-4 shadow-sm", className)}>{children}</section>;
 }
 
-type Variant = "primary" | "secondary" | "lagon" | "ghost";
+type Variant = "primary" | "secondary" | "lagon" | "ghost" | "apple";
 
 const variants: Record<Variant, string> = {
   primary: "bg-corail border-corail text-white",
   lagon: "bg-lagon border-lagon text-white",
   secondary: "bg-card border-line text-ink",
   ghost: "bg-transparent border-transparent text-lagon-ink",
+  /** Bouton « Se connecter avec Apple » : noir sur clair, blanc sur sombre (règles d'Apple). */
+  apple: "bg-ink border-ink text-app",
 };
 
 export function Button({

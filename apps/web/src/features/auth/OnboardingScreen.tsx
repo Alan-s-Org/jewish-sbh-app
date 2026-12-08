@@ -45,7 +45,7 @@ export function OnboardingScreen() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-lg flex-col gap-4 px-4 py-10">
+    <main className="mx-auto flex min-h-dvh max-w-lg flex-col gap-4 px-4 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
       <h1 className="text-3xl">{t("onboarding.title")}</h1>
       <p className="text-mut">{t("onboarding.intro")}</p>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-[18px] bg-card p-4 shadow-sm">

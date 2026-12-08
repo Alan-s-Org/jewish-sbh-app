@@ -57,7 +57,7 @@ export function LoginScreen() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center gap-5 px-4 py-10">
+    <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center gap-5 px-4 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
       <section className="relative overflow-hidden rounded-[22px] bg-lagon p-6 pb-16 text-white">
         <p className="text-sm opacity-85">{t("auth.kicker")}</p>
         <h1 className="mt-1 text-4xl">{t("app.name")}</h1>
@@ -66,12 +66,7 @@ export function LoginScreen() {
       </section>
 
       {apple ? (
-        <Button
-          variant="secondary"
-          className="border-ink bg-ink text-app"
-          onClick={appleLogin}
-          disabled={busy}
-        >
+        <Button variant="apple" onClick={appleLogin} disabled={busy}>
           <AppleIcon className="size-5" />
           {t("auth.apple")}
         </Button>

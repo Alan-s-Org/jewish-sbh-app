@@ -1,0 +1,31 @@
+/*
+ * Réglages d'affichage de l'app iPhone (html.native.ios, posé par src/native/bridge.ts).
+ * Sur le web, rien ne change.
+ */
+
+/* Texte courant en police système (SF Pro), comme les apps d'Apple ; titres en Fraunces. */
+html.ios {
+  --font-sans: -apple-system, system-ui, sans-serif;
+}
+
+/* Pas de loupe ni de menu « Copier » sur les boutons, onglets et liens, comme une app native. */
+html.native :is(button, a, nav, label, img, svg) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Retour visuel immédiat au toucher (iOS atténue ce qu'on presse). */
+html.native :is(button, a):active {
+  opacity: 0.55;
+  transition: opacity 0s;
+}
+html.native :is(button, a) {
+  transition: opacity 0.2s;
+}
+
+/* Le contenu ne déborde pas sur les côtés en mode paysage ou sur les iPhone à encoche. */
+html.native main {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}

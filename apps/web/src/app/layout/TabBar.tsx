@@ -1,6 +1,7 @@
 import type { ComponentType, SVGProps } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, useLocation } from "react-router";
+import { haptic } from "../../lib/native";
 import { EventsIcon, HomeIcon, MinyanIcon, MoreIcon, RequestsIcon } from "../ui/icons";
 
 interface Tab {
@@ -29,7 +30,7 @@ export function TabBar() {
   return (
     <nav
       aria-label={t("nav.label")}
-      className="fixed inset-x-0 bottom-0 z-20 border-line border-t bg-card pb-[max(env(safe-area-inset-bottom),6px)]"
+      className="fixed inset-x-0 bottom-0 z-20 border-line border-t bg-card/80 pb-[max(env(safe-area-inset-bottom),6px)] backdrop-blur-xl backdrop-saturate-150"
     >
       <ul className="mx-auto grid max-w-lg grid-cols-5 px-1 pt-1.5">
         {TABS.map((tab) => {
@@ -39,7 +40,8 @@ export function TabBar() {
               <NavLink
                 to={tab.to}
                 aria-current={on ? "page" : undefined}
-                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg font-medium text-[11px] no-underline ${on ? "text-lagon-ink" : "text-mut"}`}
+                onClick={() => !on && haptic("selection")}
+                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg font-medium text-[10px] no-underline ${on ? "text-lagon-ink" : "text-mut"}`}
               >
                 <tab.Icon className="size-6" />
                 {t(tab.label)}
