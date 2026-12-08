@@ -6,7 +6,13 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/migrations/meta", "!docs/maquette", "!**/worker-configuration.d.ts"]
+    "includes": [
+      "**",
+      "!**/migrations/meta",
+      "!docs/maquette",
+      "!**/worker-configuration.d.ts",
+      "!apps/web/ios"
+    ]
   },
   "formatter": {
     "enabled": true,

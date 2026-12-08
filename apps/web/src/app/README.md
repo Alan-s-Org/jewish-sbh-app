@@ -54,7 +54,10 @@ Formats : `lib/format.ts` (`formatTime`, `formatDay`, `dateParts`, `pick` pour l
 
 Créer `src/native/index.ts` qui appelle `registerNative({ ... })` (`lib/native.ts`) à l'import : `main.tsx` le charge
 avant de lire le jeton. Champs : `storage` (Preferences), `appleSignIn`, `getPosition` (envoyée à `POST /me/location`
-à chaque ouverture), `onSignedIn` (notifications), `onSignedOut`, `share`, `openUrl`.
+à chaque ouverture), `onSignedIn` (notifications), `onSignedOut`, `share`, `openUrl`, `haptic`.
+
+Fait (Lot I, voir `docs/IOS.md`). Pour les écrans G et H : `haptic("success")` (de `lib/native.ts`) après une réponse
+envoyée (« je viens », « oui »), `haptic("warning")` sur une erreur ; sans effet sur le web.
 
 Sur le web (navigateur, pas Capacitor), `appleSignIn` vient de `lib/appleWeb.ts` (Sign in with Apple JS, en pop-up)
 quand l'app est construite avec `VITE_APPLE_SERVICE_ID` : `main.tsx` le branche si le pont natif n'en a pas fourni.
