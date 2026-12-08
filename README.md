@@ -8,7 +8,7 @@ App iPhone (puis Android) de la communauté Chabad de Saint-Barthélemy : appels
 - [Plan de code V1](https://claude.ai/artifact/KchEzAcyTHBXpo3qFhHPuE) : découpage en lots (0, A à I), conventions, critères d'acceptation.
 - [Maquette cliquable](https://claude.ai/artifact/FNrrg82hRpRVH7Smhnfe3B) : copie dans `docs/maquette/index.html`.
 
-Dans le dépôt : [docs/PLAN.md](docs/PLAN.md) (règles des lots, qui possède quels fichiers) et [docs/CONTRACT.md](docs/CONTRACT.md) (toutes les routes de l'API).
+Dans le dépôt : [docs/PLAN.md](docs/PLAN.md) (règles des lots, qui possède quels fichiers), [docs/CONTRACT.md](docs/CONTRACT.md) (toutes les routes de l'API) et [docs/CI.md](docs/CI.md) (CI, tests E2E, staging Cloudflare, aperçus par PR).
 
 ## Stack
 
@@ -33,3 +33,12 @@ pnpm --filter @sbh/web dev
 ```
 
 Connexion de test : `POST /auth/dev {"name":"Rav"}` (ou le formulaire de l'app web), puis `Authorization: Bearer <token>`.
+
+## Tests E2E et staging
+
+```sh
+pnpm --filter @sbh/e2e exec playwright install chromium   # une fois
+pnpm e2e                                                   # app web + API + base D1 locales, dans Chromium
+```
+
+Chaque fusion dans `main` déploie le staging sur Cloudflare ; chaque PR y reçoit un aperçu. Détails et accès à donner : [docs/CI.md](docs/CI.md).

@@ -1,0 +1,16 @@
+{
+  // App web du staging et des aperçus de PR : fichiers statiques servis par un Worker, sans code.
+  // En production l'app est embarquée dans l'app iPhone (Capacitor) : il n'y a pas d'hébergement web.
+  // Déployé par la CI avec le wrangler de apps/api ; voir docs/CI.md.
+  "$schema": "../api/node_modules/wrangler/config-schema.json",
+  "name": "jewish-sbh-web-staging",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Aperçus de PR : pr-<n>-jewish-sbh-web-staging.<sous-domaine>.workers.dev.
+  "preview_urls": true,
+  "assets": {
+    "directory": "./dist",
+    // Toute adresse inconnue rend index.html : le routeur de l'app gère les liens profonds.
+    "not_found_handling": "single-page-application"
+  }
+}
