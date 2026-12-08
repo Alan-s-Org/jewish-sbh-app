@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPath, CreateCall, RequestDetails, routes } from "../src";
+import { buildPath, CreateCall, CreateEvent, RequestDetails, routes, UpdateEvent, UpdateMe } from "../src";
 
 describe("contrat", () => {
   const entries = Object.entries(routes);
@@ -47,5 +47,26 @@ describe("contrat", () => {
       RequestDetails.safeParse({ type: "kaddish", deceasedName: "Moshe", occasion: "yahrzeit" }).success,
     ).toBe(true);
     expect(RequestDetails.safeParse({ type: "kaddish", occasion: "once" }).success).toBe(false);
+  });
+});
+
+describe("schémas de mise à jour partielle", () => {
+  it("UpdateEvent ne contient que les clés envoyées", () => {
+    expect(UpdateEvent.parse({ place: "Plage" })).toEqual({ place: "Plage" });
+    expect(UpdateEvent.parse({ endsAt: null })).toEqual({ endsAt: null });
+  });
+
+  it("UpdateMe ne contient que les clés envoyées", () => {
+    expect(UpdateMe.parse({ name: "Léa" })).toEqual({ name: "Léa" });
+  });
+
+  it("CreateEvent garde ses valeurs par défaut", () => {
+    expect(CreateEvent.parse({ title: { fr: "Dîner", en: "" }, startsAt: 1 })).toMatchObject({
+      body: { fr: "", en: "" },
+      endsAt: null,
+      place: "",
+      imageKey: null,
+      notify: true,
+    });
   });
 });
