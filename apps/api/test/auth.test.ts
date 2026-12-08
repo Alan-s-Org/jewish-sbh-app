@@ -150,10 +150,10 @@ describe("rôles et relais", () => {
     const r = await call("me.get", { token });
     expect(r.json).toMatchObject({ isTeam: true, role: "member" });
     expect(r.json.relayUntil).toBe(now + day);
-    // Équipe, donc la route passe le contrôle d'accès (501 tant que le Lot D n'est pas livré).
-    expect((await call("directory.list", { token })).status).toBe(501);
+    // Équipe, donc la route passe le contrôle d'accès.
+    expect((await call("directory.list", { token })).status).toBe(200);
     // Mais les routes du Rav restent fermées.
     expect((await call("audit.list", { token })).status).toBe(403);
-    expect((await call("audit.list", { token: ravToken })).status).toBe(501);
+    expect((await call("audit.list", { token: ravToken })).status).toBe(200);
   });
 });

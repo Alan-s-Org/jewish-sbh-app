@@ -1,22 +1,52 @@
 @import "tailwindcss";
 
+/* Thème de la maquette : lagon, corail, Fraunces pour les titres, Inter pour le texte.
+   Clair et sombre suivent le réglage du téléphone (light-dark). */
 @theme {
-  /* Couleurs de la maquette. Le Lot F complète le thème (Fraunces, Inter, mode sombre). */
+  --font-sans: Inter, system-ui, -apple-system, sans-serif;
+  --font-serif: Fraunces, Georgia, serif;
+
   --color-lagon: #0f6e78;
+  --color-lagon-ink: light-dark(#0f6e78, #7fd3da);
+  --color-lagon-soft: light-dark(#d8eeec, #123a3e);
   --color-corail: #ff5a3c;
-  --color-sand: #f7f3ec;
-  --color-ink: #12302f;
+  --color-corail-ink: light-dark(#c8361b, #ff8a73);
+  --color-corail-soft: light-dark(#ffe5df, #3a1d17);
+  --color-maybe: #e0a100;
+  --color-app: light-dark(#f3f6f6, #0b1416);
+  --color-card: light-dark(#ffffff, #132326);
+  --color-ink: light-dark(#10282b, #e6f2f1);
+  --color-mut: light-dark(#5b6f72, #9db3b5);
+  --color-line: light-dark(#e2e9e9, #22383b);
+  /* Ancien nom du Lot 0, gardé pour compatibilité. */
+  --color-sand: var(--color-app);
 }
 
-html,
-body,
-#root {
-  min-height: 100%;
-  background: var(--color-sand);
-  color: var(--color-ink);
-}
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
 
-body {
-  padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background: var(--color-app);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    line-height: 1.15;
+  }
+
+  :focus-visible {
+    outline: 3px solid #5fc4cc;
+    outline-offset: 2px;
+  }
 }
