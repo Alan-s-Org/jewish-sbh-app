@@ -33,12 +33,16 @@ export function Screen({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
   useEffect(() => {
     const el = titleRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => setCompact(!e?.isIntersecting), {
-      rootMargin: "-90px 0px 0px 0px",
+    // La barre fine prend le relais quand le grand titre est passé entièrement sous elle
+    // (sa hauteur réelle inclut la zone de la barre d'état, variable selon l'appareil).
+    const barHeight = barRef.current?.offsetHeight ?? 0;
+    const io = new IntersectionObserver(([e]) => setCompact(e ? !e.isIntersecting : false), {
+      rootMargin: `-${barHeight}px 0px 0px 0px`,
     });
     io.observe(el);
     return () => io.disconnect();
@@ -47,6 +51,7 @@ export function Screen({
   return (
     <div className="flex flex-col gap-3">
       <div
+        ref={barRef}
         aria-hidden={!compact}
         inert={!compact}
         className={cx(

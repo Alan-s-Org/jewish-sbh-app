@@ -62,24 +62,41 @@ export async function nativePosition() {
 }
 
 let pushToken: string | null = null;
+let pushPlatform: "ios" | "android" = "ios";
+let signedIn = false;
+
+/** Envoie le jeton à l'API ; il n'est retenu qu'une fois enregistré, pour réessayer à la prochaine ouverture sinon. */
+async function sendToken(token: string) {
+  if (!token || token === pushToken) return;
+  await api("devices.register", { body: { token, platform: pushPlatform } });
+  pushToken = token;
+}
 
 /** Demande la permission (une fois), récupère le jeton FCM et l'envoie à l'API (POST /devices). */
 export async function registerPush(platform: "ios" | "android") {
+  pushPlatform = platform;
+  signedIn = true;
   let perm = await FirebaseMessaging.checkPermissions();
   if (perm.receive === "prompt") perm = await FirebaseMessaging.requestPermissions();
   if (perm.receive !== "granted") return;
   try {
     const { token } = await FirebaseMessaging.getToken();
-    if (!token || token === pushToken) return;
-    pushToken = token;
-    await api("devices.register", { body: { token, platform } });
+    await sendToken(token);
   } catch (e) {
-    // Sans GoogleService-Info.plist (Firebase pas encore créé), pas de jeton : l'app marche sans notifications.
+    // Sans GoogleService-Info.plist (Firebase pas encore créé) ou API injoignable : pas de notifications
+    // pour l'instant, nouvel essai à la prochaine ouverture.
     console.warn("[native] notifications indisponibles", e);
   }
 }
 
+/** Firebase remplace parfois le jeton pendant que l'app tourne : on enregistre le nouveau. */
+export async function onTokenRefreshed(token: string) {
+  if (!signedIn) return;
+  await sendToken(token).catch((e) => console.warn("[native] nouveau jeton non enregistré", e));
+}
+
 export async function unregisterPush() {
+  signedIn = false;
   const token = pushToken;
   pushToken = null;
   if (!token) return;
@@ -141,6 +158,10 @@ export async function startNativeShell(platform: "ios" | "android") {
     const data = (notification.data ?? {}) as Record<string, string>;
     const path = data.deeplink ?? linkFor(data);
     if (path) openInApp(path);
+  }).catch(() => undefined);
+
+  await FirebaseMessaging.addListener("tokenReceived", ({ token }) => {
+    void onTokenRefreshed(token);
   }).catch(() => undefined);
 
   // Lien universel ou schéma d'URL vers un écran (à venir : https://<domaine>/calls/…).
