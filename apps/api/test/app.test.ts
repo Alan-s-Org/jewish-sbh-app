@@ -16,8 +16,10 @@ describe("montage du contrat", () => {
   });
 
   it("une route sans handler répond 501", async () => {
-    const { token } = await devLogin(call, "Membre");
-    const r = await call("calls.list", { token });
+    // Route dont on retire le handler : le montage répond 501 tant qu'un lot ne l'a pas livrée.
+    const without = makeClient({ "calls.list": undefined });
+    const { token } = await devLogin(without, "Membre");
+    const r = await without("calls.list", { token });
     expect(r.status).toBe(501);
     expect(r.json.error.code).toBe("not_implemented");
   });
