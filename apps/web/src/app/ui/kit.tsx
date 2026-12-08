@@ -108,7 +108,7 @@ const variants: Record<Variant, string> = {
   lagon: "bg-lagon border-lagon text-white",
   secondary: "bg-card border-line text-ink",
   ghost: "bg-transparent border-transparent text-lagon-ink",
-  /** Bouton « Se connecter avec Apple » : noir sur clair, blanc sur sombre (règles d'Apple). */
+  // Bouton « Se connecter avec Apple » : fond encre, texte de la couleur du fond de l'app.
   apple: "bg-ink border-ink text-app",
 };
 
