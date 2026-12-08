@@ -12,6 +12,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { api, session } from "../lib/api";
 import { native } from "../lib/native";
+import { readOffline, removeOffline, writeOffline } from "../lib/offline";
 import { queryKey, useApiQuery } from "./query";
 
 /**
@@ -30,6 +31,8 @@ interface SessionValue {
   setMe: (me: Me) => void;
 }
 
+const ME_CACHE = "me";
+
 const SessionContext = createContext<SessionValue | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -43,8 +46,30 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void session.load().finally(() => setBooted(true));
   }, [booted]);
 
-  const meQuery = useApiQuery("me.get", {}, { enabled: token !== null, staleTime: 60_000 });
+  // Le dernier profil reçu est gardé : sans réseau, l'app s'ouvre quand même (textes hors ligne).
+  const meQuery = useApiQuery(
+    "me.get",
+    {},
+    {
+      enabled: token !== null,
+      staleTime: 60_000,
+      initialData: () => (session.get() ? readOffline<Me>(ME_CACHE) : undefined),
+      initialDataUpdatedAt: 0,
+    },
+  );
   const me = token ? meQuery.data : undefined;
+
+  useEffect(() => {
+    if (token && meQuery.data) writeOffline(ME_CACHE, meQuery.data);
+  }, [token, meQuery.data]);
+
+  // Session fermée (déconnexion ou jeton expiré) : rien ne doit rester du membre précédent.
+  useEffect(() => {
+    if (token === null) {
+      removeOffline(ME_CACHE);
+      qc.removeQueries();
+    }
+  }, [token, qc]);
 
   // La langue du profil l'emporte sur celle du téléphone.
   useEffect(() => {
@@ -78,6 +103,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(
     async (r: AuthResult) => {
+      qc.removeQueries();
       qc.setQueryData(queryKey("me.get"), r.me);
       await session.set(r.token);
     },

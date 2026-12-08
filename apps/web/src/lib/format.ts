@@ -38,8 +38,11 @@ export function dateParts(ms: number, lang: string) {
 }
 
 /** Jour civil local "AAAA-MM-JJ". */
-export const localDate = (ms: number) =>
-  fmt("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
+export function localDate(ms: number) {
+  const parts = fmt("en", { year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(ms);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
 
 /** Texte bilingue dans la langue voulue, avec l'autre langue en secours. */
 export function pick(text: I18nText, lang: string): string {

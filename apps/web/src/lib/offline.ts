@@ -22,6 +22,14 @@ export function writeOffline(key: string, value: unknown) {
   }
 }
 
+export function removeOffline(key: string) {
+  try {
+    localStorage.removeItem(PREFIX + key);
+  } catch {
+    // Rien à faire.
+  }
+}
+
 /** Appelle `fetcher` ; en cas d'échec, renvoie la dernière version gardée si elle existe. */
 export async function withOffline<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
   try {
