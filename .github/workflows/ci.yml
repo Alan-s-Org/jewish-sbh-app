@@ -1,22 +1,62 @@
 name: CI
 
+# Vérifications de chaque PR et de main. Le staging et les aperçus sont dans staging.yml et preview.yml.
+# Mode d'emploi : docs/CI.md.
+
 on:
   pull_request:
   push:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
 jobs:
   check:
+    name: Types, lint, tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm --filter @sbh/web build
+      - name: Schéma Drizzle et migrations D1 à jour
+        run: |
+          pnpm --filter @sbh/api db:generate
+          if [ -n "$(git status --porcelain apps/api/migrations)" ]; then
+            git status --short apps/api/migrations
+            echo "::error::db/schema.ts a changé sans migration. Lance « pnpm --filter @sbh/api db:generate » et ajoute le fichier créé à la PR."
+            exit 1
+          fi
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - name: Installer Chromium
+        run: pnpm --filter @sbh/e2e exec playwright install --with-deps chromium
+      - name: Pile complète (app web + API + base D1 locales)
+        run: pnpm e2e
+      - name: App web sur le faux serveur MSW
+        # Le faux serveur arrive avec le Lot F : l'étape s'active toute seule quand il est là.
+        if: hashFiles('apps/web/src/mocks/browser.ts') != ''
+        run: pnpm e2e:mock
+      - name: Garder le rapport en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapport-e2e
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
