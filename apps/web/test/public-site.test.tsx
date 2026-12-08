@@ -70,3 +70,16 @@ describe("pages publiques, sans compte", () => {
     expect(screen.queryByRole("link", { name: "Se connecter" })).toBeNull();
   });
 });
+
+describe("Markdown des pages", () => {
+  it("un titre collé au paragraphe suivant reste un titre", async () => {
+    const { Markdown } = await import("../src/app/ui/Markdown");
+    const { render } = await import("@testing-library/react");
+    const { container } = render(
+      <Markdown source={"Intro\n## La philosophie\nTexte du paragraphe.\n\n### Détail\nSuite."} />,
+    );
+    expect(container.querySelectorAll("h3")).toHaveLength(2);
+    expect(container.textContent).not.toContain("##");
+    expect(container.textContent).toContain("Texte du paragraphe.");
+  });
+});
