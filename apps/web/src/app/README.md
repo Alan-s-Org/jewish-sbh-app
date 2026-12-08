@@ -56,6 +56,10 @@ Créer `src/native/index.ts` qui appelle `registerNative({ ... })` (`lib/native.
 avant de lire le jeton. Champs : `storage` (Preferences), `appleSignIn`, `getPosition` (envoyée à `POST /me/location`
 à chaque ouverture), `onSignedIn` (notifications), `onSignedOut`, `share`, `openUrl`.
 
+Sur le web (navigateur, pas Capacitor), `appleSignIn` vient de `lib/appleWeb.ts` (Sign in with Apple JS, en pop-up)
+quand l'app est construite avec `VITE_APPLE_SERVICE_ID` : `main.tsx` le branche si le pont natif n'en a pas fourni.
+L'adresse de retour est `<origine de la page>/`, à déclarer dans les « Return URLs » du Services ID.
+
 ## Traductions
 
 Préfixes du Lot F : `app.*`, `nav.*`, `common.*`, `error.*`, `guard.*`, `notFound.*`, `auth.*`, `onboarding.*`, `home.*`,

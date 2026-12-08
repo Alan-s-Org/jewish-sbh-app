@@ -4,6 +4,8 @@ import { App } from "./app/App";
 import "./i18n";
 import "./index.css";
 import { session } from "./lib/api";
+import { webAppleSignIn } from "./lib/appleWeb";
+import { native, registerNative } from "./lib/native";
 
 // Pont natif (Lot I) : si src/native/index.ts existe, il appelle registerNative() à l'import.
 import.meta.glob("./native/index.ts", { eager: true });
@@ -13,6 +15,11 @@ async function boot() {
   if (import.meta.env.VITE_MOCK === "1") {
     const { startMockWorker } = await import("./mocks/browser");
     await startMockWorker();
+  }
+  // Sign in with Apple sur le web, si l'app est construite avec un Services ID (sinon le bouton est caché).
+  const serviceId = import.meta.env.VITE_APPLE_SERVICE_ID;
+  if (serviceId && native().platform === "web" && !native().appleSignIn) {
+    registerNative({ appleSignIn: webAppleSignIn(serviceId) });
   }
   await session.load();
   const root = document.getElementById("root");
