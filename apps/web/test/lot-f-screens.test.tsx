@@ -10,11 +10,24 @@ import { renderApp, signInAs } from "./render";
 const error500 = () => HttpResponse.json({ error: { code: "internal", message: "boom" } }, { status: 500 });
 
 describe("accueil", () => {
-  it("sans le Lot E, indique que les horaires arrivent", async () => {
-    await signInAs("visitor", "Léa");
-    renderApp("/");
+  it("si le calendrier échoue, indique que les horaires arrivent", async () => {
+    vi.resetModules();
+    const fail = () => {
+      throw new Error("calendrier indisponible");
+    };
+    vi.doMock("@sbh/shared/calendar", () => ({
+      hebrewDate: fail,
+      shabbatTimes: fail,
+      sunTimes: fail,
+      holidays: fail,
+    }));
+    const { renderApp: render2, signInAs: signIn2 } = await import("./render");
+    await signIn2("visitor", "Léa");
+    render2("/");
     await screen.findByRole("heading", { name: "Chalom Léa" });
     expect(screen.getAllByText("Les horaires ne sont pas encore disponibles.")).toHaveLength(2);
+    vi.doUnmock("@sbh/shared/calendar");
+    vi.resetModules();
   });
 
   it("met en avant l'appel sans réponse, les événements et les annonces", async () => {
