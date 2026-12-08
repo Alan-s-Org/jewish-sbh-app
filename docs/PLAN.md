@@ -21,6 +21,7 @@ Ce fichier dit ce que le Lot 0 a posé et où chaque lot écrit.
 - **Calendrier** : signatures dans `packages/shared/src/calendar/index.ts`, qui lèvent `NotImplementedError`.
 - **Cron** : `apps/api/src/cron.ts`, toutes les 15 minutes (purge des sessions expirées).
 - Seed de développement, CI GitHub Actions (`pnpm check` + build de l'app).
+- Depuis : tests E2E Playwright (`e2e/`), staging Cloudflare et aperçus par PR. Voir [CI.md](CI.md).
 
 ## Écrire un handler
 
@@ -85,6 +86,7 @@ Fichiers partagés, avec leur règle :
 2. Ne modifie que les fichiers de ton lot (tableau ci-dessus).
 3. Ne change pas le contrat. S'il manque quelque chose, arrête-toi et décris le changement voulu.
 4. Chaque route ou écran a ses tests. `pnpm check` doit passer avant la PR.
+   Un parcours qui traverse l'app et l'API peut avoir son test E2E dans `e2e/tests/<lot>-<sujet>.spec.ts` ([CI.md](CI.md)).
 5. Pas de nouvelle dépendance hors de la stack du plan sans le signaler dans la PR.
 6. Aucun texte visible en dur : clés FR et EN.
 7. Ouvre une PR vers `main`, en brouillon tant que ce n'est pas fini : ce qui est fait, ce qui ne l'est pas, comment tester.
