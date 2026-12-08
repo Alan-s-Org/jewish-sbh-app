@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Premier niveau : développement local et production. Le staging est plus bas (env.staging) ; voir docs/CI.md.
+  // Premier niveau : développement local seulement. Le staging (env.staging) et la production
+  // (env.production) sont plus bas, et déployés par la CI ; voir docs/CI.md.
   "name": "jewish-sbh-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
@@ -10,7 +11,7 @@
     {
       "binding": "DB",
       "database_name": "jewish-sbh",
-      // Remplacer par l'id renvoyé par `wrangler d1 create jewish-sbh`.
+      // Base locale (wrangler dev, tests) : cet id n'existe pas chez Cloudflare.
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
@@ -28,7 +29,7 @@
     // "1" active POST /auth/dev. Jamais en production.
     "DEV_AUTH": "0"
   },
-  // Secrets (wrangler secret put) : FCM_SERVICE_ACCOUNT (Lot C).
+  // Secret : FCM_SERVICE_ACCOUNT (Lot C). En local : fichier .dev.vars.
 
   // Staging : Worker, base D1 et bucket R2 à part, déployés par la CI à chaque fusion dans main.
   // Les liaisons et les variables ne s'héritent pas : tout est répété ici.
@@ -57,6 +58,34 @@
         // Connexion de test ouverte : le staging ne contient que des données fictives.
         "DEV_AUTH": "1"
       }
+    },
+
+    // Production : déployée à la main par le workflow « Production » (onglet Actions), depuis main.
+    "production": {
+      "name": "jewish-sbh-api",
+      "workers_dev": true,
+      "preview_urls": false,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "jewish-sbh",
+          "database_id": "48d82fc0-3fa8-4771-8dc8-106fc6f1414b",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "jewish-sbh-media" }],
+      "vars": {
+        "APPLE_AUDIENCES": "com.jewishsbh.app",
+        // Fixée au déploiement par la CI (--var) à partir du secret GitHub RAV_EMAILS : le dépôt est public.
+        "RAV_EMAILS": "",
+        // L'app tourne dans l'app iPhone (Capacitor) : pas d'origine web en production.
+        "CORS_ORIGINS": "capacitor://localhost,https://localhost",
+        // Fixée au déploiement par la CI (--var) : l'adresse dépend du compte Cloudflare.
+        "PUBLIC_URL": "http://localhost:8787",
+        // Jamais "1" en production : le workflow le force à "0" et vérifie que /auth/dev répond 404.
+        "DEV_AUTH": "0"
+      }
+      // Secret posé par le workflow à partir du secret GitHub du même nom : FCM_SERVICE_ACCOUNT.
     }
   }
 }

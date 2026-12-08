@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Retrouve, avec le jeton d'API, le compte Cloudflare et son sous-domaine workers.dev, puis en déduit
-# les adresses du staging. Rien de tout cela n'est écrit dans le dépôt, qui est public.
+# les adresses du staging et de la production. Rien de tout cela n'est écrit dans le dépôt, qui est public.
 #
 # Entrées : CLOUDFLARE_API_TOKEN ; ACCOUNT_ID si le jeton voit plusieurs comptes ; MASK=1 pour masquer (***)
 # ces valeurs dans les journaux. Exporte pour les étapes suivantes du job : CLOUDFLARE_ACCOUNT_ID,
-# WORKERS_DOMAIN, STAGING_API_URL, STAGING_WEB_URL.
+# WORKERS_DOMAIN, STAGING_API_URL, STAGING_WEB_URL, PRODUCTION_API_URL.
 set -euo pipefail
 
 : "${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN est requis}"
@@ -39,4 +39,5 @@ fi
   echo "WORKERS_DOMAIN=$subdomain.workers.dev"
   echo "STAGING_API_URL=https://jewish-sbh-api-staging.$subdomain.workers.dev"
   echo "STAGING_WEB_URL=https://jewish-sbh-web-staging.$subdomain.workers.dev"
+  echo "PRODUCTION_API_URL=https://jewish-sbh-api.$subdomain.workers.dev"
 } >> "${GITHUB_ENV:-/dev/stdout}"
