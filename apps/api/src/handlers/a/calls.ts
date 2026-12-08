@@ -219,16 +219,29 @@ export const callHandlers: Handlers = {
     if (current.status === "cancelled") throw conflict("Cet appel est annulé");
     if (current.startsAt < now - CALL_GRACE_MS) throw conflict("Cet appel est passé");
 
-    const [, confirmed] = await db.batch([
+    // L'écriture de la réponse ne se fait que si l'appel n'a pas été annulé entre-temps
+    // (INSERT … SELECT conditionnel, dans le même batch que la confirmation).
+    const [written, confirmed] = await db.batch([
       db
         .insert(callResponses)
-        .values({ callId: params.id, userId: user.id, answer: body.answer, respondedAt: now })
+        .select(
+          db
+            .select({
+              callId: calls.id,
+              userId: sql<string>`${user.id}`.as("user_id"),
+              answer: sql<"yes" | "no">`${body.answer}`.as("answer"),
+              respondedAt: sql<number>`${now}`.as("responded_at"),
+            })
+            .from(calls)
+            .where(and(eq(calls.id, params.id), ne(calls.status, "cancelled"))),
+        )
         .onConflictDoUpdate({
           target: [callResponses.callId, callResponses.userId],
           set: { answer: body.answer, respondedAt: now },
           // Garder l'ordre d'arrivée si la réponse ne change pas.
           setWhere: sql`${callResponses.answer} <> excluded.answer`,
-        }),
+        })
+        .returning({ callId: callResponses.callId }),
       db
         .update(calls)
         .set({ status: "confirmed", confirmedAt: now, updatedAt: now })
@@ -243,6 +256,8 @@ export const callHandlers: Handlers = {
     ]);
 
     const row = confirmed[0] ?? (await getRow(db, params.id));
+    // Rien d'écrit et appel annulé : l'annulation est passée avant la réponse.
+    if (written.length === 0 && row.status === "cancelled") throw conflict("Cet appel est annulé");
     if (confirmed[0]) {
       const to = [...new Set([...(await yesIds(db, row.id)), row.createdBy])];
       const p = prayerName(row);

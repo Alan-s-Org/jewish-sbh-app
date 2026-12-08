@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { MINYAN_SIZE } from "@sbh/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { callHandlers } from "../src/handlers/a/calls";
 import { isInStBarth } from "../src/handlers/a/presence";
 import { LogNotifier, setNotifierFactory } from "../src/notify";
 import { devLogin, makeClient } from "./helpers";
@@ -263,6 +264,35 @@ describe("appels", () => {
       body: { answer: "yes" },
     });
     expect(late.status).toBe(409);
+  });
+
+  it("une annulation qui arrive pendant la réponse l'emporte (409, rien d'écrit)", async () => {
+    const rav = await member("Rav", { role: "rav" });
+    const m = await member("Retard");
+    const c = await newCall(rav.token);
+    const respond = callHandlers["calls.respond"];
+    if (!respond) throw new Error("calls.respond manquant");
+    // L'annulation tombe entre la lecture de l'appel et le batch de la réponse.
+    const racing = makeClient({
+      "calls.respond": async (ctx) => {
+        const batch = ctx.db.batch.bind(ctx.db);
+        ctx.db.batch = (async (q: Parameters<typeof batch>[0]) => {
+          await env.DB.prepare("update calls set status = 'cancelled' where id = ?").bind(c.id).run();
+          return batch(q);
+        }) as unknown as typeof batch;
+        return respond(ctx);
+      },
+    });
+    const r = await racing("calls.respond", {
+      token: m.token,
+      params: { id: c.id },
+      body: { answer: "yes" },
+    });
+    expect(r.status).toBe(409);
+    const n = await env.DB.prepare("select count(*) as n from call_responses where call_id = ?")
+      .bind(c.id)
+      .first();
+    expect(n?.n).toBe(0);
   });
 
   it("404 sur un appel inconnu", async () => {
