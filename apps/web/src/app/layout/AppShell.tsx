@@ -14,8 +14,10 @@ export function AppShell() {
     window.scrollTo?.(0, 0);
   }, [pathname]);
   return chrome ? (
-    // App iPhone : vraies barres iOS par-dessus la page (src/native/chrome.ts), la page garde leurs marges.
-    <div className="min-h-dvh pt-[var(--chrome-top,env(safe-area-inset-top))]">
+    // App iPhone : vraies barres iOS par-dessus la page (src/native/chrome.ts). En haut, seule la barre d'état
+    // compte : la barre de titre, vide en haut de page, passe au-dessus (les écrans avec retour lui gardent sa place).
+    <div className="min-h-dvh pt-[env(safe-area-inset-top)]">
+      <StatusBarScrim />
       <NativeTabs />
       <main className="mx-auto w-full max-w-lg px-4 pt-4 pb-[calc(var(--chrome-bottom,83px)+1.5rem)]">
         <Outlet />
@@ -23,16 +25,22 @@ export function AppShell() {
     </div>
   ) : (
     <div className="min-h-dvh pt-[env(safe-area-inset-top)]">
-      {/* Derrière la barre d'état (heure, batterie) : le contenu qui défile passe dessous, flouté. */}
-      <div
-        aria-hidden
-        className="fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] bg-app/80 backdrop-blur-xl"
-      />
+      <StatusBarScrim />
       <main className="mx-auto w-full max-w-lg px-4 pt-4 pb-28">
         <Outlet />
       </main>
       <TabBar />
     </div>
+  );
+}
+
+/** Derrière la barre d'état (heure, batterie) : le contenu qui défile passe dessous, flouté. */
+function StatusBarScrim() {
+  return (
+    <div
+      aria-hidden
+      className="fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] bg-app/80 backdrop-blur-xl"
+    />
   );
 }
 

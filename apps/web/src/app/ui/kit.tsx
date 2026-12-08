@@ -78,6 +78,8 @@ export function Screen({
   if (chrome) {
     return (
       <div className="flex flex-col gap-3">
+        {/* Place de la barre de titre native (retour), comme sur iOS au-dessus du grand titre. */}
+        {back && <div aria-hidden className="h-8" />}
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 ref={titleRef} className="text-3xl break-words">

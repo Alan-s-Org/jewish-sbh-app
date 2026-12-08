@@ -6,6 +6,9 @@ import Capacitor
 /// par le module `NativeChrome` (apps/web/src/native/chrome.ts).
 class AppViewController: CAPBridgeViewController {
     let navBar = UINavigationBar()
+    /// Fond flouté derrière la barre de titre (et la barre d'état), visible une fois le grand titre défilé :
+    /// une UINavigationBar seule n'a pas de fond sous iOS 26, faute de vue défilante à suivre.
+    let navBackground = UIVisualEffectView(effect: UIBlurEffect(style: .systemChromeMaterial))
     let tabBar = UITabBar()
     private let navItem = UINavigationItem(title: "")
     private weak var chromePlugin: NativeChromePlugin?
@@ -27,6 +30,10 @@ class AppViewController: CAPBridgeViewController {
         navBar.delegate = self
         setCompact(false)
         navBar.isHidden = true
+        navBackground.translatesAutoresizingMaskIntoConstraints = false
+        navBackground.isUserInteractionEnabled = false
+        navBackground.alpha = 0
+        view.addSubview(navBackground)
         view.addSubview(navBar)
 
         // Barre d'onglets.
@@ -37,6 +44,10 @@ class AppViewController: CAPBridgeViewController {
 
         NSLayoutConstraint.activate([
             navBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            navBackground.topAnchor.constraint(equalTo: view.topAnchor),
+            navBackground.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            navBackground.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            navBackground.bottomAnchor.constraint(equalTo: navBar.bottomAnchor),
             navBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             navBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             tabBar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -111,6 +122,10 @@ class AppViewController: CAPBridgeViewController {
             navItem.leftBarButtonItem = nil
         }
         setCompact(compact)
+        let backgroundAlpha: CGFloat = visible && compact ? 1 : 0
+        if navBackground.alpha != backgroundAlpha {
+            UIView.animate(withDuration: 0.2) { self.navBackground.alpha = backgroundAlpha }
+        }
         view.setNeedsLayout()
         view.layoutIfNeeded()
         reportLayout()
