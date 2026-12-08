@@ -1,4 +1,10 @@
-import { type APIRequestContext, test as base, expect, type Page } from "@playwright/test";
+import {
+  type APIRequestContext,
+  type BrowserContext,
+  test as base,
+  expect,
+  type Page,
+} from "@playwright/test";
 import { target } from "./target";
 
 export { expect };
@@ -38,11 +44,42 @@ export async function signIn(page: Page, name: string) {
   await expect(page.getByText(greeting(name))).toBeVisible();
 }
 
+const origin = (url: string | null) => (url ? new URL(url).origin : null);
+const targetOrigins = new Set([origin(target.webUrl), origin(target.apiUrl)]);
+
+/** Vrai quand l'app web et l'API ont la même adresse (staging) : il n'y a alors pas de CORS entre elles. */
+export const sameOrigin = origin(target.webUrl) === origin(target.apiUrl);
+
+/**
+ * Cible derrière Cloudflare Access : joint le jeton de service aux requêtes du navigateur vers la cible,
+ * et à elles seules (l'app charge aussi des polices chez un tiers, qui ne doit pas recevoir le jeton).
+ * À appeler sur un contexte créé à la main ; celui de la fixture `context` l'a déjà.
+ */
+export async function throughAccess(context: BrowserContext) {
+  const access = target.access;
+  if (!access) return;
+  await context.route(
+    (url) => targetOrigins.has(url.origin),
+    (route) => route.continue({ headers: { ...route.request().headers(), ...access } }),
+  );
+}
+
 /**
  * `test` du projet : en plus de Playwright, un test échoue si la page lève une exception JavaScript
- * non rattrapée (écran blanc, erreur de rendu).
+ * non rattrapée (écran blanc, erreur de rendu). Derrière Cloudflare Access, le navigateur et `request`
+ * portent le jeton de service.
  */
 export const test = base.extend<{ pageErrors: Error[] }>({
+  context: async ({ context }, use) => {
+    await throughAccess(context);
+    await use(context);
+  },
+  request: async ({ request, playwright }, use) => {
+    if (!target.access) return use(request);
+    const withAccess = await playwright.request.newContext({ extraHTTPHeaders: target.access });
+    await use(withAccess);
+    await withAccess.dispose();
+  },
   pageErrors: [
     async ({ page }, use) => {
       const errors: Error[] = [];

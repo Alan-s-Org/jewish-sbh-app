@@ -42,7 +42,8 @@ export default defineConfig({
     baseURL: target.webUrl,
     locale: "fr-FR",
     timezoneId: "America/St_Barthelemy",
-    trace: "retain-on-failure",
+    // Pas de trace derrière Cloudflare Access : elle garderait le jeton de service, joint à chaque requête.
+    trace: target.access ? "off" : "retain-on-failure",
     screenshot: "only-on-failure",
   },
   projects: [

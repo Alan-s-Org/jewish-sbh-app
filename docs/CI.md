@@ -2,12 +2,12 @@
 
 Ce qui tourne tout seul sur GitHub Actions et sur Cloudflare, et comment s'en servir.
 
-| Workflow                                                | Quand                                                            | Ce qu'il fait                                                        |
-| ------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
-| [`ci.yml`](../.github/workflows/ci.yml)                 | chaque PR, chaque fusion dans `main`                             | types, lint, tests, build, migrations à jour, tests E2E              |
-| [`staging.yml`](../.github/workflows/staging.yml)       | fusion dans `main`, PR avec le label `deploy-staging`, à la main | migre la base, déploie l'API et l'app web du staging, puis les teste |
-| [`preview.yml`](../.github/workflows/preview.yml)       | chaque PR                                                        | un aperçu de la PR sur Cloudflare, adresses en commentaire           |
-| [`production.yml`](../.github/workflows/production.yml) | à la main seulement, depuis `main`                               | migre la base et déploie l'API de production, puis la vérifie        |
+| Workflow                                                | Quand                                                            | Ce qu'il fait                                                    |
+| ------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------- |
+| [`ci.yml`](../.github/workflows/ci.yml)                 | chaque PR, chaque fusion dans `main`                             | types, lint, tests, build, migrations à jour, tests E2E          |
+| [`staging.yml`](../.github/workflows/staging.yml)       | fusion dans `main`, PR avec le label `deploy-staging`, à la main | migre la base, déploie le staging (app web + API), puis le teste |
+| [`preview.yml`](../.github/workflows/preview.yml)       | chaque PR                                                        | un aperçu de la PR sur Cloudflare, adresses en commentaire       |
+| [`production.yml`](../.github/workflows/production.yml) | à la main seulement, depuis `main`                               | migre la base et déploie l'API de production, puis la vérifie    |
 
 ## Accès à donner (une seule fois)
 
@@ -69,30 +69,57 @@ ouvert sur ces ports : en cas de résultat étrange, vérifier qu'il n'en reste 
 
 ## Staging
 
-| Quoi       | Où                                                                                 |
-| ---------- | ---------------------------------------------------------------------------------- |
-| App web    | `https://jewish-sbh-web-staging.<sous-domaine>.workers.dev`                        |
-| API        | `https://jewish-sbh-api-staging.<sous-domaine>.workers.dev`                        |
-| Worker API | `jewish-sbh-api-staging` (`env.staging` de `apps/api/wrangler.jsonc`), cron actif  |
-| Worker web | `jewish-sbh-web-staging` (`apps/web/wrangler.jsonc`), fichiers statiques seulement |
-| Base D1    | `jewish-sbh-staging`                                                               |
-| Bucket R2  | `jewish-sbh-media-staging`                                                         |
+| Quoi      | Où                                                                            |
+| --------- | ----------------------------------------------------------------------------- |
+| App web   | `https://jewish-sbh-staging.<sous-domaine>.workers.dev`                       |
+| API       | `https://jewish-sbh-staging.<sous-domaine>.workers.dev/api`                   |
+| Worker    | `jewish-sbh-staging` (`env.staging` de `apps/api/wrangler.jsonc`), cron actif |
+| Base D1   | `jewish-sbh-staging`                                                          |
+| Bucket R2 | `jewish-sbh-media-staging`                                                    |
+| Accès     | Cloudflare Access, application « Jewish SBH Staging » (Zero Trust du compte)  |
+
+Le staging est **un seul Worker** ([`apps/api/src/staging.ts`](../apps/api/src/staging.ts)) : l'app web à la
+racine, l'API sous `/api`. Il n'a **pas de connexion Apple** : on y entre avec un prénom (connexion de test,
+`DEV_AUTH=1`), ce qui laisse aussi choisir son rôle. Il est donc fermé par Cloudflare Access.
 
 À chaque fusion dans `main`, `staging.yml` :
 
 1. relance `pnpm check` ;
 2. applique les migrations D1 en attente (`wrangler d1 migrations apply DB --env staging --remote`) ;
-3. déploie l'API, avec le secret FCM s'il est fourni, et lui donne ses adresses (`CORS_ORIGINS`, `PUBLIC_URL`) ;
-4. charge les données de démonstration si la base est vide (`seed/dev.sql`, puis `seed/content/*.sql`) ;
-5. construit l'app web contre l'API du staging et la déploie ;
-6. lance les tests E2E contre le staging, dans le même job pour qu'aucun autre déploiement ne passe pendant les tests.
+3. construit l'app web contre l'API du staging, sans connexion Apple ;
+4. déploie le Worker (app web + API), avec le secret FCM s'il est fourni, et lui donne son adresse
+   (`PUBLIC_URL`) et les réglages Access (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`) ;
+5. charge les données de démonstration si la base est vide (`seed/dev.sql`, puis `seed/content/*.sql`) ;
+6. vérifie que le staging répond avec le jeton de service, et qu'une requête sans identification est renvoyée
+   vers la page de connexion d'Access, pour l'app web comme pour l'API. Sinon le workflow échoue ;
+7. lance les tests E2E contre le staging, dans le même job pour qu'aucun autre déploiement ne passe pendant les tests.
+
+### Cloudflare Access
+
+- **Qui entre.** Les personnes listées dans les règles de l'application « Jewish SBH Staging » (tableau de bord
+  Cloudflare > Zero Trust > Access > Applications). Elles reçoivent un code par e-mail, valable 30 jours sur
+  l'appareil. Pour ajouter quelqu'un : ajouter son e-mail à une règle « Allow » de l'application.
+- **La CI entre** avec un jeton de service Access, `jewish-sbh-staging-ci` (règle « Jewish SBH – staging CI »).
+  Il n'est pas dans les secrets GitHub : il est rangé, avec l'équipe Zero Trust et l'audience de l'application,
+  dans l'espace KV `jewish-sbh-ci` du compte Cloudflare, que les workflows lisent avec `CLOUDFLARE_API_TOKEN`
+  ([`cloudflare-env.sh`](../.github/scripts/cloudflare-env.sh), `ACCESS=1`) et masquent dans les journaux. Le
+  modèle « Edit Cloudflare Workers » du jeton d'API donne déjà la lecture de KV.
+- **Une seule adresse pour l'app web et l'API**, parce que le navigateur n'envoie le cookie d'Access qu'à
+  l'adresse où la personne s'est identifiée. Avec une API à une autre adresse, ses appels seraient refusés.
+- **Deux verrous.** Access filtre à l'entrée, et le Worker vérifie lui-même, sur chaque appel à `/api`, le jeton
+  signé qu'Access ajoute aux requêtes qu'il laisse passer
+  ([`apps/api/src/auth/access.ts`](../apps/api/src/auth/access.ts)). Si l'application Access est supprimée ou
+  mal réglée, l'API du staging répond 403 au lieu de s'ouvrir.
+- **L'app iPhone ne peut pas appeler le staging** : elle n'a pas de cookie Access. Pour l'essayer, utiliser une
+  API locale (`pnpm --filter @sbh/api dev`) ou la production.
+- Renouveler ou remplacer le jeton de service : en créer un nouveau dans Zero Trust, le mettre dans la règle
+  « Jewish SBH – staging CI », puis écrire son identifiant et son secret dans l'espace KV
+  (`staging-access-client-id`, `staging-access-client-secret`). Le jeton actuel expire en décembre 2036.
 
 À savoir :
 
-- **Connexion de test ouverte.** Le staging tourne avec `DEV_AUTH=1` : quiconque connaît l'adresse peut entrer
-  avec n'importe quel prénom et n'importe quel rôle. Il ne doit donc contenir **que des données fictives**.
-  Pour le fermer : mettre `DEV_AUTH` à `"0"` dans `env.staging` (les tests E2E du staging ne passeront plus),
-  ou placer Cloudflare Access devant les deux Workers.
+- **Données fictives seulement**, même derrière Access : toute personne autorisée peut entrer avec n'importe
+  quel prénom et n'importe quel rôle.
 - **Essayer une PR avant de la fusionner** : poser le label `deploy-staging` sur la PR. Elle est déployée sur le
   staging à chaque push, migrations comprises, jusqu'au prochain déploiement de `main`.
 - **Recharger les données de démonstration** : onglet Actions > Staging > Run workflow, cocher « reseed ».
@@ -100,32 +127,35 @@ ouvert sur ces ports : en cas de résultat étrange, vérifier qu'il n'en reste 
 - Les tests E2E laissent deux comptes sur le staging : `E2E Membre` et `E2E Rav`.
 - Un déploiement à la fois ; si plusieurs attendent, le plus récent gagne.
 - Pour déployer à la main, passer par l'onglet Actions (Staging > Run workflow) plutôt que par `wrangler deploy`
-  sur un poste : `CORS_ORIGINS` et `PUBLIC_URL` ne sont pas dans `wrangler.jsonc`, c'est le workflow qui les
-  passe (`--var`). Un `wrangler deploy --env staging` nu les remettrait à leurs valeurs locales.
+  sur un poste : `PUBLIC_URL` et les réglages Access ne sont pas dans `wrangler.jsonc`, c'est le workflow qui
+  les passe (`--var`). Un `wrangler deploy --env staging` nu les viderait, et l'API du staging refuserait tout.
+- Lancer les tests E2E contre le staging depuis un poste : en plus de `E2E_WEB_URL` et `E2E_API_URL`, donner
+  `CF_ACCESS_CLIENT_ID` et `CF_ACCESS_CLIENT_SECRET`. Les traces Playwright sont alors coupées, car elles
+  garderaient le jeton.
 
 ## Aperçus par PR
 
 Chaque PR reçoit un commentaire avec ses adresses, mis à jour à chaque push :
 
-- **App web** `https://pr-<n>-jewish-sbh-web-staging.<sous-domaine>.workers.dev`, branchée sur l'API de la PR ;
-- **API** `https://pr-<n>-jewish-sbh-api-staging.<sous-domaine>.workers.dev` ;
-- **App web sur le faux serveur** `https://pr-<n>-mock-jewish-sbh-web-staging.<sous-domaine>.workers.dev`
+- **App web** `https://pr-<n>-jewish-sbh-staging.<sous-domaine>.workers.dev`, avec l'API de la PR sous `/api` ;
+- **App web sur le faux serveur** `https://pr-<n>-mock-jewish-sbh-staging.<sous-domaine>.workers.dev`
   (quand le Lot F est là) : aucune API, données d'exemple, pratique pour relire un écran dont l'API n'est pas
   encore fusionnée.
 
-Ce sont des versions des Workers du staging, téléversées sans être mises en service
+Ce sont des versions du Worker du staging, téléversées sans être mises en service
 (`wrangler versions upload --preview-alias pr-<n>`) : le staging ne change pas. Limites :
 
 - l'aperçu de l'API lit **la base D1 et le bucket R2 du staging**. Une migration ajoutée par la PR n'y est pas
   appliquée (le commentaire le signale) ; pour la tester, utiliser le label `deploy-staging` ;
 - le cron ne tourne pas sur un aperçu ;
-- un aperçu est ouvert à qui connaît son adresse, comme le staging ;
+- un aperçu est derrière Cloudflare Access, comme le staging : la même application Access couvre
+  `*-jewish-sbh-staging.<sous-domaine>.workers.dev` ;
 - il faut que le staging ait été déployé au moins une fois.
 
 ## Production
 
 La production, c'est l'API (Worker `jewish-sbh-api`, base D1 `jewish-sbh`, bucket R2 `jewish-sbh-media`, section
-`env.production` de `apps/api/wrangler.jsonc`) et l'app web (Worker `jewish-sbh-web`, section `env.production` de
+`env.production` de `apps/api/wrangler.jsonc`) et l'app web (Worker `jewish-sbh-web`,
 `apps/web/wrangler.jsonc`), à `https://jewish-sbh-web.<sous-domaine>.workers.dev`. L'app web de production n'a que
 « Se connecter avec Apple » : pas de connexion de test. L'app iPhone appellera la même API.
 
@@ -153,9 +183,10 @@ le champ de confirmation. Rien ne part en production tout seul. Le workflow :
   l'adresse relais d'Apple qu'il faut mettre.
 - Sans `FCM_SERVICE_ACCOUNT`, l'API fonctionne mais n'envoie aucune notification.
 - Connexion Apple sur le web : Services ID `com.jewishsbh.web` (autre valeur : variable GitHub `APPLE_SERVICE_ID`),
-  rattaché à l'App ID `com.jewishsbh.app`, avec dans ses « Website URLs » les domaines des apps web de production
-  et du staging et leurs « Return URLs » (`https://<domaine>/`). Les deux identifiants sont dans `APPLE_AUDIENCES`
-  de l'API. Pas de fichier de vérification à poser sur le domaine.
+  rattaché à l'App ID `com.jewishsbh.app`, avec dans ses « Website URLs » le domaine de l'app web de production
+  et sa « Return URL » (`https://<domaine>/`). Le staging n'a pas de connexion Apple : son domaine n'a pas à y
+  figurer. Les deux identifiants sont dans `APPLE_AUDIENCES` de l'API de production. Pas de fichier de
+  vérification à poser sur le domaine.
 - Les sauvegardes sont celles de D1 (Time Travel, 30 jours) : `wrangler d1 time-travel restore DB --env production`.
 - Nom de domaine : pour l'instant l'adresse `workers.dev` du compte. Pour un domaine à soi, ajouter
   `"routes": [{ "pattern": "api.exemple.com", "custom_domain": true }]` à `env.production` (le domaine doit être
@@ -172,4 +203,9 @@ le champ de confirmation. Rien ne part en production tout seul. Le workflow :
 - **E2E rouge en CI, vert en local** : télécharger l'artefact `rapport-e2e` et l'ouvrir avec
   `pnpm --filter @sbh/e2e exec playwright show-report <dossier>` ; la trace rejoue le test pas à pas.
 - **E2E rouge sur le staging** : le rapport n'est pas gardé tant que le dépôt est public (il contient les
-  adresses). Relancer en local : `E2E_WEB_URL=… E2E_API_URL=… pnpm --filter @sbh/e2e e2e:remote`.
+  adresses). Relancer en local : `E2E_WEB_URL=… E2E_API_URL=… pnpm --filter @sbh/e2e e2e:remote`, avec le jeton
+  de service Access (voir « Staging »).
+- **« Lecture de … impossible dans l'espace KV jewish-sbh-ci »** : le jeton d'API n'a pas la permission
+  Workers KV Storage, ou l'espace KV a été supprimé (voir « Cloudflare Access »).
+- **Le staging répond 403 `forbidden` sur `/api`** : le Worker n'a pas reçu ses réglages Access (déployé à la
+  main sans `--var`), ou l'application Access a changé d'audience. Relancer le workflow Staging.

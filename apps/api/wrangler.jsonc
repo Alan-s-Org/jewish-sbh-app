@@ -35,10 +35,22 @@
   // Les liaisons et les variables ne s'héritent pas : tout est répété ici.
   "env": {
     "staging": {
-      "name": "jewish-sbh-api-staging",
+      // Un seul Worker pour l'app web et l'API (src/staging.ts), derrière Cloudflare Access : l'app web à la
+      // racine, l'API sous /api. Voir docs/CI.md.
+      "name": "jewish-sbh-staging",
+      "main": "src/staging.ts",
       "workers_dev": true,
-      // Aperçus de PR : une version du Worker par PR, à l'adresse pr-<n>-jewish-sbh-api-staging.<sous-domaine>.workers.dev.
+      // Aperçus de PR : une version du Worker par PR, à l'adresse pr-<n>-jewish-sbh-staging.<sous-domaine>.workers.dev.
       "preview_urls": true,
+      "assets": {
+        // App web construite par la CI avant le déploiement.
+        "directory": "../web/dist",
+        "binding": "ASSETS",
+        // Toute adresse inconnue rend index.html : le routeur de l'app gère les liens profonds.
+        "not_found_handling": "single-page-application",
+        // Seule l'API passe par le code du Worker.
+        "run_worker_first": ["/api/*"]
+      },
       "d1_databases": [
         {
           "binding": "DB",
@@ -49,14 +61,20 @@
       ],
       "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "jewish-sbh-media-staging" }],
       "vars": {
-        "APPLE_AUDIENCES": "com.jewishsbh.app,com.jewishsbh.web",
+        // Pas de connexion Apple sur le staging : l'app web n'y montre que la connexion de test.
+        "APPLE_AUDIENCES": "com.jewishsbh.app",
         "RAV_EMAILS": "",
+        // L'app web et l'API ont la même adresse : pas d'autre origine à autoriser.
+        "CORS_ORIGINS": "",
         // L'adresse workers.dev dépend du compte Cloudflare : elle n'est pas écrite dans le dépôt (public).
-        // Au déploiement, la CI ajoute l'app web du staging à CORS_ORIGINS et fixe PUBLIC_URL (--var).
-        "CORS_ORIGINS": "http://localhost:5173,capacitor://localhost,https://localhost",
+        // Au déploiement, la CI fixe PUBLIC_URL à <adresse du staging>/api (--var).
         "PUBLIC_URL": "http://localhost:8787",
-        // Connexion de test ouverte : le staging ne contient que des données fictives.
-        "DEV_AUTH": "1"
+        // Connexion de test ouverte, derrière Cloudflare Access. Données fictives seulement.
+        "DEV_AUTH": "1",
+        // Équipe Zero Trust et audience de l'application Access du staging : fixées au déploiement par la CI
+        // (--var). Vides, l'API du staging refuse tout (403).
+        "ACCESS_TEAM_DOMAIN": "",
+        "ACCESS_AUD": ""
       }
     },
 
