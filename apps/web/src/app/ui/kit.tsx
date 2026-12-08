@@ -56,13 +56,15 @@ export function Card({ className, children }: { className?: string; children: Re
   return <section className={cx("rounded-[18px] bg-card p-4 shadow-sm", className)}>{children}</section>;
 }
 
-type Variant = "primary" | "secondary" | "lagon" | "ghost";
+type Variant = "primary" | "secondary" | "lagon" | "ghost" | "apple";
 
 const variants: Record<Variant, string> = {
   primary: "bg-corail border-corail text-white",
   lagon: "bg-lagon border-lagon text-white",
   secondary: "bg-card border-line text-ink",
   ghost: "bg-transparent border-transparent text-lagon-ink",
+  // Bouton « Se connecter avec Apple » : fond encre, texte de la couleur du fond de l'app.
+  apple: "bg-ink border-ink text-app",
 };
 
 export function Button({
