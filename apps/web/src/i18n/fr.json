@@ -1,0 +1,11 @@
+{
+  "app.name": "Chabad St Barth",
+  "login.title": "Bienvenue",
+  "login.apple": "Se connecter avec Apple",
+  "login.dev": "Connexion de test",
+  "login.name": "Prénom",
+  "me.hello": "Bonjour {{name}}",
+  "me.team": "Équipe",
+  "me.logout": "Se déconnecter",
+  "error.generic": "Une erreur est survenue"
+}

@@ -1,0 +1,11 @@
+{
+  "app.name": "Chabad St Barth",
+  "login.title": "Welcome",
+  "login.apple": "Sign in with Apple",
+  "login.dev": "Test sign-in",
+  "login.name": "First name",
+  "me.hello": "Hello {{name}}",
+  "me.team": "Team",
+  "me.logout": "Sign out",
+  "error.generic": "Something went wrong"
+}

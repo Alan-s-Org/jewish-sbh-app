@@ -8,8 +8,28 @@ App iPhone (puis Android) de la communauté Chabad de Saint-Barthélemy : appels
 - [Plan de code V1](https://claude.ai/artifact/KchEzAcyTHBXpo3qFhHPuE) : découpage en lots (0, A à I), conventions, critères d'acceptation.
 - [Maquette cliquable](https://claude.ai/artifact/FNrrg82hRpRVH7Smhnfe3B) : copie dans `docs/maquette/index.html`.
 
-Le Lot 0 ajoute `docs/PLAN.md` et `docs/CONTRACT.md` dans le dépôt.
+Dans le dépôt : [docs/PLAN.md](docs/PLAN.md) (règles des lots, qui possède quels fichiers) et [docs/CONTRACT.md](docs/CONTRACT.md) (toutes les routes de l'API).
 
 ## Stack
 
 Web app React + Vite emballée par Capacitor 9 ; API Cloudflare Workers (Hono) + D1 (Drizzle) + R2 ; notifications Firebase Cloud Messaging.
+
+## Démarrer
+
+Node 22 ou plus, pnpm 12 (`corepack enable`).
+
+```sh
+pnpm install
+pnpm check                                   # types + lint + tests
+
+# API locale (http://localhost:8787)
+cp apps/api/.dev.vars.example apps/api/.dev.vars
+pnpm --filter @sbh/api db:migrate:local
+pnpm --filter @sbh/api db:seed:local          # Rav, 2 admins, 10 membres, appels et événements
+pnpm --filter @sbh/api dev
+
+# App web (http://localhost:5173)
+pnpm --filter @sbh/web dev
+```
+
+Connexion de test : `POST /auth/dev {"name":"Rav"}` (ou le formulaire de l'app web), puis `Authorization: Bearer <token>`.
