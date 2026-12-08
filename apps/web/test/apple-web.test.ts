@@ -13,6 +13,8 @@ describe("Sign in with Apple sur le web", () => {
       user: { name: { firstName: "Sam", lastName: "Levy" } },
     }));
     const signIn = webAppleSignIn("com.jewishsbh.web", load);
+    // Chargé avant le clic, pour que la pop-up ne soit pas bloquée.
+    expect(load).toHaveBeenCalledTimes(1);
     expect(await signIn()).toEqual({ identityToken: "jeton", givenName: "Sam", familyName: "Levy" });
     expect(auth.init).toHaveBeenCalledWith({
       clientId: "com.jewishsbh.web",

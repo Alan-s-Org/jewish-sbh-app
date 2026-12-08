@@ -58,14 +58,17 @@ const CANCELLED = new Set([
   "user_trigger_new_signin_flow",
 ]);
 
-/** Fabrique la fonction `appleSignIn` du pont natif pour le web. `load` est remplaçable pour les tests. */
+/**
+ * Fabrique la fonction `appleSignIn` du pont natif pour le web. `load` est remplaçable pour les tests.
+ * Le script d'Apple est chargé tout de suite : au clic, `signIn()` ouvre la pop-up sans attendre le réseau,
+ * sinon le navigateur peut la bloquer (elle doit suivre de près un geste de l'utilisateur).
+ */
 export function webAppleSignIn(
   serviceId: string,
   load: () => Promise<AppleIdAuth> = loadAppleScript,
 ): () => Promise<AppleCredential> {
-  let ready: Promise<AppleIdAuth> | null = null;
-  return async () => {
-    ready ??= load().then((auth) => {
+  const prepare = () => {
+    const p = load().then((auth) => {
       auth.init({
         clientId: serviceId,
         scope: "name email",
@@ -74,6 +77,12 @@ export function webAppleSignIn(
       });
       return auth;
     });
+    p.catch(() => {}); // l'erreur ressort au clic
+    return p;
+  };
+  let ready: Promise<AppleIdAuth> | null = prepare();
+  return async () => {
+    ready ??= prepare();
     let res: AppleSignInResponse;
     try {
       res = await (await ready).signIn();

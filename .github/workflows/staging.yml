@@ -61,6 +61,8 @@ jobs:
       cancel-in-progress: false
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      # Services ID Apple de l'app web : bouton « Se connecter avec Apple » et audience acceptée par l'API.
+      APPLE_SERVICE_ID: ${{ vars.APPLE_SERVICE_ID || 'com.jewishsbh.web' }}
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
@@ -95,6 +97,7 @@ jobs:
           pnpm exec wrangler deploy --env staging ${{ steps.secrets.outputs.args }}
           --var "CORS_ORIGINS:$STAGING_WEB_URL,http://localhost:5173,capacitor://localhost,https://localhost"
           --var "PUBLIC_URL:$STAGING_API_URL"
+          --var "APPLE_AUDIENCES:com.jewishsbh.app,$APPLE_SERVICE_ID"
           --tag "${GITHUB_SHA::7}" --message "${GITHUB_REF_NAME} ${GITHUB_SHA::7}"
 
       - name: Données de démonstration
@@ -117,7 +120,7 @@ jobs:
         # VITE_DEV_AUTH montre la connexion de test (le staging tourne avec DEV_AUTH=1).
         # VITE_APPLE_SERVICE_ID montre « Se connecter avec Apple » (Services ID du compte Apple Developer).
         env:
-          VITE_APPLE_SERVICE_ID: ${{ vars.APPLE_SERVICE_ID || 'com.jewishsbh.web' }}
+          VITE_APPLE_SERVICE_ID: ${{ env.APPLE_SERVICE_ID }}
         run: VITE_API_URL="$STAGING_API_URL" VITE_DEV_AUTH=1 VITE_MOCK=0 pnpm --filter @sbh/web build
 
       - name: Déployer l'app web
