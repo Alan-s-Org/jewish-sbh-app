@@ -136,8 +136,12 @@ export const eventHandlers: Handlers = {
     return one(db, env, row, user);
   },
 
-  "events.update": async ({ params, body, user, db, env, now, audit }) => {
+  "events.update": async ({ params, body: parsed, user, db, env, now, audit, c }) => {
     const cur = await findEvent(db, params.id);
+    // UpdateEvent = EventFields.partial() : zod 4 remplit les champs absents avec leurs valeurs par défaut
+    // de création (body vide, endsAt null…). On ne garde que les clés vraiment envoyées.
+    const sent = new Set(Object.keys((await c.req.json()) as object));
+    const body = Object.fromEntries(Object.entries(parsed).filter(([k]) => sent.has(k))) as typeof parsed;
     const startsAt = body.startsAt ?? cur.startsAt;
     const endsAt = body.endsAt !== undefined ? body.endsAt : cur.endsAt;
     if (endsAt !== null && endsAt < startsAt) throw badRequest("La fin doit suivre le début");
@@ -217,10 +221,18 @@ export const eventHandlers: Handlers = {
           ? { dedicationStatus: "approved", updatedAt: now }
           : { dedicationText: null, dedicationStatus: null, dedicationBy: null, updatedAt: now },
       )
-      .where(eq(events.id, cur.id))
+      // Seule la version relue est validée : si l'auteur l'a modifiée entre-temps, 409.
+      .where(
+        and(
+          eq(events.id, cur.id),
+          eq(events.dedicationText, cur.dedicationText),
+          eq(events.dedicationStatus, cur.dedicationStatus ?? "pending"),
+        ),
+      )
       .returning()
       .get();
+    if (!row) throw conflict("La dédicace a changé, rechargez l'événement");
     await audit(body.approve ? "dedication.approve" : "dedication.remove", cur.id);
-    return one(db, env, row as EventRow, user);
+    return one(db, env, row, user);
   },
 };

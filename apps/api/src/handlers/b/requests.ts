@@ -129,8 +129,7 @@ export const requestHandlers: Handlers = {
         ? yahrzeitLabel(details.dateOfDeath)
         : null;
 
-    // On réserve la demande d'abord : deux membres de l'équipe ne peuvent pas l'accepter deux fois.
-    const claimed = await db
+    const claim = db
       .update(requests)
       .set({
         status: "accepted",
@@ -142,62 +141,81 @@ export const requestHandlers: Handlers = {
         updatedAt: now,
       })
       .where(and(eq(requests.id, current.id), eq(requests.status, "pending")))
-      .returning()
-      .get();
+      .returning();
+
+    // La réservation de la demande et la création de l'appel ou de l'événement partent dans un seul
+    // batch D1 (une transaction) : si l'insertion échoue, la demande reste en attente.
+    let claimed: RequestRow | undefined;
+    if (body.as === "call" && linkedId) {
+      const c = body.call;
+      const [rows] = await db.batch([
+        claim,
+        db.insert(calls).values({
+          id: linkedId,
+          prayer: c.prayer,
+          prayerLabel: c.prayerLabel ?? null,
+          startsAt: c.startsAt,
+          place: c.place,
+          note: c.note,
+          kaddish: c.kaddish || details.type === "kaddish",
+          audience: c.audience,
+          requestId: current.id,
+          createdBy: user.id,
+          createdAt: now,
+          updatedAt: now,
+        }),
+      ]);
+      claimed = rows[0];
+      // Acceptation concurrente perdue : on retire l'appel créé dans le même batch, sans notifier.
+      if (!claimed) await db.delete(calls).where(eq(calls.id, linkedId));
+    } else if (body.as === "event" && linkedId) {
+      const e = body.event;
+      const [rows] = await db.batch([
+        claim,
+        db.insert(events).values({
+          id: linkedId,
+          titleFr: e.title.fr,
+          titleEn: e.title.en,
+          bodyFr: e.body.fr,
+          bodyEn: e.body.en,
+          startsAt: e.startsAt,
+          endsAt: e.endsAt,
+          place: e.place,
+          imageKey: e.imageKey,
+          requestId: current.id,
+          createdBy: user.id,
+          createdAt: now,
+          updatedAt: now,
+        }),
+      ]);
+      claimed = rows[0];
+      if (!claimed) await db.delete(events).where(eq(events.id, linkedId));
+    } else {
+      claimed = (await claim)[0];
+    }
     if (!claimed) throw conflict("Demande déjà traitée");
 
     if (body.as === "call" && linkedId) {
-      const c = body.call;
-      await db.insert(calls).values({
-        id: linkedId,
-        prayer: c.prayer,
-        prayerLabel: c.prayerLabel ?? null,
-        startsAt: c.startsAt,
-        place: c.place,
-        note: c.note,
-        kaddish: c.kaddish || details.type === "kaddish",
-        audience: c.audience,
-        requestId: current.id,
-        createdBy: user.id,
-        createdAt: now,
-        updatedAt: now,
-      });
       await audit("call.create", linkedId);
-      const ids = (await audienceIds(db, c.audience, now)).filter((id) => id !== user.id);
+      const ids = (await audienceIds(db, body.call.audience, now)).filter((id) => id !== user.id);
       await notify.send(
         ids,
         {
           title: { fr: "Appel au minyane", en: "Minyan call" },
-          body: { fr: c.place, en: c.place },
+          body: { fr: body.call.place, en: body.call.place },
           data: { kind: "call", id: linkedId },
         },
         { dedupeKey: `call-new:${linkedId}` },
       );
     } else if (body.as === "event" && linkedId) {
-      const e = body.event;
-      await db.insert(events).values({
-        id: linkedId,
-        titleFr: e.title.fr,
-        titleEn: e.title.en,
-        bodyFr: e.body.fr,
-        bodyEn: e.body.en,
-        startsAt: e.startsAt,
-        endsAt: e.endsAt,
-        place: e.place,
-        imageKey: e.imageKey,
-        requestId: current.id,
-        createdBy: user.id,
-        createdAt: now,
-        updatedAt: now,
-      });
       await audit("event.create", linkedId);
-      if (e.notify) {
+      if (body.event.notify) {
         const ids = (await audienceIds(db, "all", now)).filter((id) => id !== user.id);
         await notify.send(
           ids,
           {
             title: { fr: "Nouvel événement", en: "New event" },
-            body: e.title,
+            body: body.event.title,
             data: { kind: "event", id: linkedId },
           },
           { dedupeKey: `event-new:${linkedId}` },

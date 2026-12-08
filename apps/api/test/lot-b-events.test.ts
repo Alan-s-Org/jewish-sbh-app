@@ -69,6 +69,30 @@ describe("événements", () => {
     expect(list.json.events.some((e: { id: string }) => e.id === ev.id)).toBe(false);
   });
 
+  it("une modification partielle garde les champs non envoyés", async () => {
+    const rav = await devLogin(call, "Rav Patch", "rav");
+    const key = "0193a000-0000-7000-8000-000000000998.png";
+    const ev = await createEvent(rav.token, { imageKey: key });
+    const r = await call("events.update", {
+      token: rav.token,
+      params: { id: ev.id },
+      body: { place: "Plage" },
+    });
+    expect(r.json).toMatchObject({
+      place: "Plage",
+      body: ev.body,
+      endsAt: ev.endsAt,
+      imageKey: key,
+      title: ev.title,
+    });
+    const cleared = await call("events.update", {
+      token: rav.token,
+      params: { id: ev.id },
+      body: { endsAt: null },
+    });
+    expect(cleared.json).toMatchObject({ endsAt: null, place: "Plage", imageKey: key });
+  });
+
   it("notify=false n'envoie rien", async () => {
     const rav = await devLogin(call, "Rav Silence", "rav");
     const ev = await createEvent(rav.token, { notify: false });
