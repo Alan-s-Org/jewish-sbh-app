@@ -1,4 +1,5 @@
 import { purgeExpiredSessions } from "./auth/session";
+import { remindFriday, remindIncompleteCalls, remindUpcomingEvents } from "./cron/reminders";
 import type { Db } from "./db";
 import type { Env } from "./env";
 import type { Notifier } from "./notify";
@@ -16,4 +17,8 @@ export interface CronCtx {
  */
 export const cronTasks: { name: string; run: (ctx: CronCtx) => Promise<void> }[] = [
   { name: "sessions.purge", run: ({ db, now }) => purgeExpiredSessions(db, now) },
+  // Lot C : relances et rappels, soumis à la règle de silence (cron/quiet.ts).
+  { name: "calls.remind", run: (ctx) => remindIncompleteCalls(ctx) },
+  { name: "events.remind", run: (ctx) => remindUpcomingEvents(ctx) },
+  { name: "friday.remind", run: (ctx) => remindFriday(ctx) },
 ];
