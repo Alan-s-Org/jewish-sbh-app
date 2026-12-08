@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { Card, Pill, Screen } from "../../app/ui/kit";
+import { Markdown } from "../../app/ui/Markdown";
 import { EmptyState, QueryState } from "../../app/ui/states";
 import { pick } from "../../lib/format";
 import { usePages } from "../info/usePages";
@@ -54,7 +55,8 @@ export function TextScreen() {
               <h2 className="mb-2 font-sans text-[13px] text-mut uppercase tracking-wide">
                 {t("texts.translation")}
               </h2>
-              <p className="whitespace-pre-line leading-relaxed">{pick(page.body, i18n.language)}</p>
+              {/* Markdown : la note « _Texte à relire par le Rav._ » s'affiche en italique. */}
+              <Markdown source={pick(page.body, i18n.language)} />
             </Card>
           </Screen>
         )

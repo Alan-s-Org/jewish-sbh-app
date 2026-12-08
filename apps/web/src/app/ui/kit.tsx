@@ -13,6 +13,16 @@ export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
 }
 
+/** Hauteur de la barre d'état (zone sûre du haut), mesurée avec un élément témoin. */
+function safeAreaTop() {
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top);visibility:hidden";
+  document.body.appendChild(probe);
+  const h = probe.offsetHeight;
+  probe.remove();
+  return h;
+}
+
 /**
  * Écran : grand titre en Fraunces, sous-titre, contenu. `back` affiche un bouton retour.
  * Comme sur iOS, quand le grand titre sort par le haut, une barre fine et floutée prend le relais
@@ -42,15 +52,19 @@ export function Screen({
     if (!el || typeof IntersectionObserver === "undefined") return;
     // La barre fine prend le relais quand le grand titre est passé entièrement sous elle
     // (sa hauteur réelle inclut la zone de la barre d'état, variable selon l'appareil).
+    // App iPhone : avec un retour, la barre native occupe le haut ; sans retour, elle est vide et le grand
+    // titre est juste sous la barre d'état, donc il bascule quand il passe sous celle-ci.
     const barHeight = chrome
-      ? Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0
+      ? back
+        ? Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0
+        : safeAreaTop()
       : (barRef.current?.offsetHeight ?? 0);
     const io = new IntersectionObserver(([e]) => setCompact(e ? !e.isIntersecting : false), {
       rootMargin: `-${barHeight}px 0px 0px 0px`,
     });
     io.observe(el);
     return () => io.disconnect();
-  }, [chrome]);
+  }, [chrome, back]);
   const goBack = () => (typeof back === "string" ? navigate(back) : navigate(-1));
   const goBackRef = useRef(goBack);
   goBackRef.current = goBack;
