@@ -124,9 +124,10 @@ Ce sont des versions des Workers du staging, téléversées sans être mises en 
 
 ## Production
 
-La production, c'est l'API seule : Worker `jewish-sbh-api`, base D1 `jewish-sbh`, bucket R2 `jewish-sbh-media`
-(section `env.production` de `apps/api/wrangler.jsonc`). Il n'y a pas d'app web en production : l'app est
-embarquée dans l'app iPhone, qui appelle `https://jewish-sbh-api.<sous-domaine>.workers.dev`.
+La production, c'est l'API (Worker `jewish-sbh-api`, base D1 `jewish-sbh`, bucket R2 `jewish-sbh-media`, section
+`env.production` de `apps/api/wrangler.jsonc`) et l'app web (Worker `jewish-sbh-web`, section `env.production` de
+`apps/web/wrangler.jsonc`), à `https://jewish-sbh-web.<sous-domaine>.workers.dev`. L'app web de production n'a que
+« Se connecter avec Apple » : pas de connexion de test. L'app iPhone appellera la même API.
 
 Mettre en production : onglet **Actions > Production > Run workflow**, branche `main`, écrire `production` dans
 le champ de confirmation. Rien ne part en production tout seul. Le workflow :
@@ -140,8 +141,10 @@ le champ de confirmation. Rien ne part en production tout seul. Le workflow :
    `DEV_AUTH` forcé à `0` ;
 6. charge le contenu de départ (`seed/content/*.sql`) si la table `pages` est vide, ou si la case « Recharger
    le contenu de départ » est cochée. Jamais les données de démonstration (`seed/dev.sql`) ;
-7. vérifie que `/health` répond, que la connexion de test est fermée (`/auth/dev` répond 404) et que `/me`
-   sans session répond 401.
+7. construit l'app web (`VITE_DEV_AUTH=0`, `VITE_APPLE_SERVICE_ID`) et la déploie ; l'API reçoit son adresse
+   dans `CORS_ORIGINS` ;
+8. vérifie que `/health` répond, que la connexion de test est fermée (`/auth/dev` répond 404), que `/me`
+   sans session répond 401, que l'app web répond et que l'API accepte son origine.
 
 À savoir :
 
@@ -149,6 +152,10 @@ le champ de confirmation. Rien ne part en production tout seul. Le workflow :
   L'e-mail est celui que le compte Apple transmet à l'app ; si le Rav choisit « masquer mon adresse », c'est
   l'adresse relais d'Apple qu'il faut mettre.
 - Sans `FCM_SERVICE_ACCOUNT`, l'API fonctionne mais n'envoie aucune notification.
+- Connexion Apple sur le web : Services ID `com.jewishsbh.web` (autre valeur : variable GitHub `APPLE_SERVICE_ID`),
+  rattaché à l'App ID `com.jewishsbh.app`, avec dans ses « Website URLs » les domaines des apps web de production
+  et du staging et leurs « Return URLs » (`https://<domaine>/`). Les deux identifiants sont dans `APPLE_AUDIENCES`
+  de l'API. Pas de fichier de vérification à poser sur le domaine.
 - Les sauvegardes sont celles de D1 (Time Travel, 30 jours) : `wrangler d1 time-travel restore DB --env production`.
 - Nom de domaine : pour l'instant l'adresse `workers.dev` du compte. Pour un domaine à soi, ajouter
   `"routes": [{ "pattern": "api.exemple.com", "custom_domain": true }]` à `env.production` (le domaine doit être

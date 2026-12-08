@@ -21,7 +21,7 @@
   "triggers": { "crons": ["*/15 * * * *"] },
   "vars": {
     // Audiences acceptées pour le jeton Apple : bundle id iOS et Services ID web, séparés par des virgules.
-    "APPLE_AUDIENCES": "com.jewishsbh.app",
+    "APPLE_AUDIENCES": "com.jewishsbh.app,com.jewishsbh.web",
     // E-mails Apple qui reçoivent le rôle Rav à leur première connexion.
     "RAV_EMAILS": "",
     "CORS_ORIGINS": "http://localhost:5173,capacitor://localhost,https://localhost",
@@ -49,7 +49,7 @@
       ],
       "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "jewish-sbh-media-staging" }],
       "vars": {
-        "APPLE_AUDIENCES": "com.jewishsbh.app",
+        "APPLE_AUDIENCES": "com.jewishsbh.app,com.jewishsbh.web",
         "RAV_EMAILS": "",
         // L'adresse workers.dev dépend du compte Cloudflare : elle n'est pas écrite dans le dépôt (public).
         // Au déploiement, la CI ajoute l'app web du staging à CORS_ORIGINS et fixe PUBLIC_URL (--var).
@@ -75,10 +75,10 @@
       ],
       "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "jewish-sbh-media" }],
       "vars": {
-        "APPLE_AUDIENCES": "com.jewishsbh.app",
+        "APPLE_AUDIENCES": "com.jewishsbh.app,com.jewishsbh.web",
         // Fixée au déploiement par la CI (--var) à partir du secret GitHub RAV_EMAILS : le dépôt est public.
         "RAV_EMAILS": "",
-        // L'app tourne dans l'app iPhone (Capacitor) : pas d'origine web en production.
+        // App iPhone (Capacitor). La CI ajoute au déploiement l'adresse de l'app web de production (--var).
         "CORS_ORIGINS": "capacitor://localhost,https://localhost",
         // Fixée au déploiement par la CI (--var) : l'adresse dépend du compte Cloudflare.
         "PUBLIC_URL": "http://localhost:8787",

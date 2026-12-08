@@ -1,8 +1,8 @@
 name: Production
 
-# Met l'API en production sur Cloudflare (Worker jewish-sbh-api, base D1 jewish-sbh, bucket R2 jewish-sbh-media).
+# Met en production sur Cloudflare l'API (Worker jewish-sbh-api, base D1 jewish-sbh, bucket R2 jewish-sbh-media)
+# et l'app web (Worker jewish-sbh-web, connexion avec Apple seulement).
 # Lancé à la main seulement (onglet Actions > Production > Run workflow), depuis main.
-# Il n'y a pas d'app web en production : l'app est embarquée dans l'app iPhone.
 # Mode d'emploi : docs/CI.md.
 
 on:
@@ -36,6 +36,8 @@ jobs:
       cancel-in-progress: false
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      # Services ID Apple de l'app web : bouton « Se connecter avec Apple » et audience acceptée par l'API.
+      APPLE_SERVICE_ID: ${{ vars.APPLE_SERVICE_ID || 'com.jewishsbh.web' }}
     steps:
       - name: Vérifier la demande
         env:
@@ -87,12 +89,15 @@ jobs:
 
       - name: Déployer l'API
         working-directory: apps/api
-        # PUBLIC_URL et RAV_EMAILS ne sont pas dans wrangler.jsonc (dépôt public). DEV_AUTH est forcé à 0.
+        # PUBLIC_URL, RAV_EMAILS et l'adresse de l'app web ne sont pas dans wrangler.jsonc (dépôt public).
+        # DEV_AUTH est forcé à 0.
         env:
           RAV_EMAILS: ${{ secrets.RAV_EMAILS }}
         run: >-
           pnpm exec wrangler deploy --env production ${{ steps.secrets.outputs.args }}
           --var "PUBLIC_URL:$PRODUCTION_API_URL"
+          --var "APPLE_AUDIENCES:com.jewishsbh.app,$APPLE_SERVICE_ID"
+          --var "CORS_ORIGINS:$PRODUCTION_WEB_URL,capacitor://localhost,https://localhost"
           --var "RAV_EMAILS:$RAV_EMAILS"
           --var "DEV_AUTH:0"
           --tag "${GITHUB_SHA::7}" --message "${GITHUB_REF_NAME} ${GITHUB_SHA::7}"
@@ -117,6 +122,18 @@ jobs:
             echo "Contenu déjà présent ($count pages) : rien à charger."
           fi
 
+      - name: Construire l'app web
+        # Pas de connexion de test (VITE_DEV_AUTH=0) : seulement « Se connecter avec Apple ».
+        env:
+          VITE_APPLE_SERVICE_ID: ${{ env.APPLE_SERVICE_ID }}
+        run: VITE_API_URL="$PRODUCTION_API_URL" VITE_DEV_AUTH=0 VITE_MOCK=0 pnpm --filter @sbh/web build
+
+      - name: Déployer l'app web
+        working-directory: apps/api
+        run: >-
+          pnpm exec wrangler deploy --config ../web/wrangler.jsonc --env production
+          --tag "${GITHUB_SHA::7}" --message "${GITHUB_REF_NAME} ${GITHUB_SHA::7}"
+
       - name: Vérifier la production
         run: |
           curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors "$PRODUCTION_API_URL/health"
@@ -134,7 +151,16 @@ jobs:
             echo "::error::/me sans session a répondu $code au lieu de 401."
             exit 1
           fi
-          echo "Production vérifiée : /health répond, la connexion de test est fermée."
+          # L'app web répond, et l'API accepte son origine (CORS).
+          curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors --output /dev/null "$PRODUCTION_WEB_URL/"
+          allowed=$(curl --silent --output /dev/null --dump-header - --request OPTIONS \
+            --header "Origin: $PRODUCTION_WEB_URL" --header 'Access-Control-Request-Method: POST' \
+            "$PRODUCTION_API_URL/auth/apple" | grep -i '^access-control-allow-origin' || true)
+          if [ -z "$allowed" ]; then
+            echo "::error::L'API de production refuse l'origine de l'app web (CORS)."
+            exit 1
+          fi
+          echo "Production vérifiée : /health répond, la connexion de test est fermée, l'app web répond."
 
       - name: Résumé
         run: |
@@ -142,8 +168,10 @@ jobs:
             echo "### Production déployée"
             echo "Version \`${GITHUB_SHA::7}\`"
             if [ "$MASK" = "0" ]; then
+              echo "- App web : $PRODUCTION_WEB_URL"
               echo "- API : $PRODUCTION_API_URL"
             else
+              echo "- App web : \`jewish-sbh-web.<sous-domaine>.workers.dev\`"
               echo "- API : \`jewish-sbh-api.<sous-domaine>.workers.dev\`"
               echo
               echo "Le dépôt est public : le sous-domaine workers.dev du compte n'est pas affiché. Il se lit dans le tableau de bord Cloudflare (Workers & Pages)."

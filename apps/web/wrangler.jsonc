@@ -1,6 +1,7 @@
 {
-  // App web du staging et des aperçus de PR : fichiers statiques servis par un Worker, sans code.
-  // En production l'app est embarquée dans l'app iPhone (Capacitor) : il n'y a pas d'hébergement web.
+  // App web : fichiers statiques servis par un Worker, sans code.
+  // Premier niveau : staging et aperçus de PR. env.production : app web de production (workflow Production),
+  // pour les membres qui se connectent avec Apple depuis un navigateur.
   // Déployé par la CI avec le wrangler de apps/api ; voir docs/CI.md.
   "$schema": "../api/node_modules/wrangler/config-schema.json",
   "name": "jewish-sbh-web-staging",
@@ -12,5 +13,13 @@
     "directory": "./dist",
     // Toute adresse inconnue rend index.html : le routeur de l'app gère les liens profonds.
     "not_found_handling": "single-page-application"
+  },
+  "env": {
+    "production": {
+      "name": "jewish-sbh-web",
+      "workers_dev": true,
+      "preview_urls": false,
+      "assets": { "directory": "./dist", "not_found_handling": "single-page-application" }
+    }
   }
 }

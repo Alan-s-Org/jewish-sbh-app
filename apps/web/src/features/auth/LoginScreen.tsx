@@ -66,12 +66,7 @@ export function LoginScreen() {
       </section>
 
       {apple ? (
-        <Button
-          variant="secondary"
-          className="border-ink bg-ink text-app"
-          onClick={appleLogin}
-          disabled={busy}
-        >
+        <Button variant="apple" onClick={appleLogin} disabled={busy}>
           <AppleIcon className="size-5" />
           {t("auth.apple")}
         </Button>
