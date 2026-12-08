@@ -11,6 +11,18 @@ export function MoreScreen() {
     <Screen title={t("more.title")}>
       <Card className="py-1">
         <ListLink to="/info" icon={<InfoIcon />} title={t("info.title")} subtitle={t("more.infoHint")} />
+        <ListLink
+          to="/photos"
+          icon={<InfoIcon />}
+          title={t("photos.title")}
+          subtitle={t("more.photosHint")}
+        />
+        <ListLink
+          to="/calendar"
+          icon={<BookIcon />}
+          title={t("calendar.title")}
+          subtitle={t("more.calendarHint")}
+        />
         <ListLink to="/texts" icon={<BookIcon />} title={t("texts.title")} subtitle={t("more.textsHint")} />
         <ListLink to="/profile" icon={<UserIcon />} title={t("more.profile")} subtitle={me?.name} />
         {me?.isTeam && (

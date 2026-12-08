@@ -3,7 +3,15 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /** Aucun texte visible en dur dans les fichiers du Lot F : tout passe par fr.json et en.json. */
-const ROOTS = ["app", "features/home", "features/info", "features/texts", "features/auth"];
+const ROOTS = [
+  "app",
+  "features/home",
+  "features/info",
+  "features/texts",
+  "features/auth",
+  "features/photos",
+  "features/calendar",
+];
 const SRC = join(__dirname, "../src");
 
 function files(dir: string): string[] {
