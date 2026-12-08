@@ -2,11 +2,12 @@
 
 Ce qui tourne tout seul sur GitHub Actions et sur Cloudflare, et comment s'en servir.
 
-| Workflow                                          | Quand                                                            | Ce qu'il fait                                                        |
-| ------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
-| [`ci.yml`](../.github/workflows/ci.yml)           | chaque PR, chaque fusion dans `main`                             | types, lint, tests, build, migrations à jour, tests E2E              |
-| [`staging.yml`](../.github/workflows/staging.yml) | fusion dans `main`, PR avec le label `deploy-staging`, à la main | migre la base, déploie l'API et l'app web du staging, puis les teste |
-| [`preview.yml`](../.github/workflows/preview.yml) | chaque PR                                                        | un aperçu de la PR sur Cloudflare, adresses en commentaire           |
+| Workflow                                                | Quand                                                            | Ce qu'il fait                                                        |
+| ------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [`ci.yml`](../.github/workflows/ci.yml)                 | chaque PR, chaque fusion dans `main`                             | types, lint, tests, build, migrations à jour, tests E2E              |
+| [`staging.yml`](../.github/workflows/staging.yml)       | fusion dans `main`, PR avec le label `deploy-staging`, à la main | migre la base, déploie l'API et l'app web du staging, puis les teste |
+| [`preview.yml`](../.github/workflows/preview.yml)       | chaque PR                                                        | un aperçu de la PR sur Cloudflare, adresses en commentaire           |
+| [`production.yml`](../.github/workflows/production.yml) | à la main seulement, depuis `main`                               | migre la base et déploie l'API de production, puis la vérifie        |
 
 ## Accès à donner (une seule fois)
 
@@ -18,6 +19,8 @@ simplement sautés, avec un avertissement dans le résumé du workflow.
 | `CLOUDFLARE_API_TOKEN`        | oui         | Jeton d'API Cloudflare (voir ci-dessous)                                                           |
 | `FCM_SERVICE_ACCOUNT_STAGING` | non         | JSON du compte de service Firebase. Sans lui, les notifications du staging sont juste journalisées |
 | `CLOUDFLARE_ACCOUNT_ID`       | non         | Seulement si le jeton donne accès à plusieurs comptes Cloudflare                                   |
+| `RAV_EMAILS`                  | production  | E-mails des comptes Apple qui reçoivent le rôle Rav, séparés par des virgules                      |
+| `FCM_SERVICE_ACCOUNT`         | production  | JSON du compte de service Firebase de production, pour envoyer les notifications                   |
 
 1. Créer le jeton : [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens),
    **Create Token**, modèle **Edit Cloudflare Workers**, puis ajouter la permission **Account > D1 > Edit**.
@@ -121,10 +124,37 @@ Ce sont des versions des Workers du staging, téléversées sans être mises en 
 
 ## Production
 
-Pas encore automatisée. `apps/api/wrangler.jsonc` garde la configuration de production au premier niveau, avec
-un identifiant de base factice. Il reste à : créer la base D1 `jewish-sbh` et le bucket `jewish-sbh-media`,
-fixer `PUBLIC_URL`, `CORS_ORIGINS` et `RAV_EMAILS`, poser le secret `FCM_SERVICE_ACCOUNT`, puis ajouter un
-workflow de déploiement lancé à la main.
+La production, c'est l'API seule : Worker `jewish-sbh-api`, base D1 `jewish-sbh`, bucket R2 `jewish-sbh-media`
+(section `env.production` de `apps/api/wrangler.jsonc`). Il n'y a pas d'app web en production : l'app est
+embarquée dans l'app iPhone, qui appelle `https://jewish-sbh-api.<sous-domaine>.workers.dev`.
+
+Mettre en production : onglet **Actions > Production > Run workflow**, branche `main`, écrire `production` dans
+le champ de confirmation. Rien ne part en production tout seul. Le workflow :
+
+1. refuse de tourner ailleurs que sur `main` ou sans la confirmation ;
+2. relance types, lint et tests ;
+3. applique les migrations D1 en attente ;
+4. pose sur le Worker le secret `FCM_SERVICE_ACCOUNT` s'il existe dans GitHub, et avertit s'il manque, lui ou
+   `RAV_EMAILS` ;
+5. déploie l'API avec `PUBLIC_URL` à l'adresse de la production, `RAV_EMAILS` lu dans le secret GitHub et
+   `DEV_AUTH` forcé à `0` ;
+6. charge le contenu de départ (`seed/content/*.sql`) si la table `pages` est vide, ou si la case « Recharger
+   le contenu de départ » est cochée. Jamais les données de démonstration (`seed/dev.sql`) ;
+7. vérifie que `/health` répond, que la connexion de test est fermée (`/auth/dev` répond 404) et que `/me`
+   sans session répond 401.
+
+À savoir :
+
+- `RAV_EMAILS` doit être posé **avant** la première connexion du Rav : le rôle est donné à la création du compte.
+  L'e-mail est celui que le compte Apple transmet à l'app ; si le Rav choisit « masquer mon adresse », c'est
+  l'adresse relais d'Apple qu'il faut mettre.
+- Sans `FCM_SERVICE_ACCOUNT`, l'API fonctionne mais n'envoie aucune notification.
+- Les sauvegardes sont celles de D1 (Time Travel, 30 jours) : `wrangler d1 time-travel restore DB --env production`.
+- Nom de domaine : pour l'instant l'adresse `workers.dev` du compte. Pour un domaine à soi, ajouter
+  `"routes": [{ "pattern": "api.exemple.com", "custom_domain": true }]` à `env.production` (le domaine doit être
+  sur le compte Cloudflare) et remplacer `PUBLIC_URL` dans le workflow.
+- Revenir à la version précédente : tableau de bord Cloudflare, Worker `jewish-sbh-api`, **Deployments >
+  Rollback** (les migrations D1, elles, ne reviennent pas en arrière).
 
 ## Dépannage
 

@@ -13,7 +13,7 @@ Toutes ont le statut `to_review` : le Rav les relit et les corrige dans l'espace
 node apps/api/seed/content/build-sql.mjs        # après une modification de info.mjs ou texts.mjs
 cd apps/api
 npx wrangler d1 execute jewish-sbh --local  --file=seed/content/pages.sql   # base locale
-npx wrangler d1 execute jewish-sbh --remote --file=seed/content/pages.sql   # production
+# Staging et production : chargé par les workflows de déploiement (docs/CI.md).
 ```
 
 Le chargement peut être relancé sans risque : une page déjà modifiée dans l'app (`updated_by` renseigné)

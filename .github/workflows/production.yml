@@ -1,0 +1,151 @@
+name: Production
+
+# Met l'API en production sur Cloudflare (Worker jewish-sbh-api, base D1 jewish-sbh, bucket R2 jewish-sbh-media).
+# Lancé à la main seulement (onglet Actions > Production > Run workflow), depuis main.
+# Il n'y a pas d'app web en production : l'app est embarquée dans l'app iPhone.
+# Mode d'emploi : docs/CI.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Écrire « production » pour confirmer
+        required: true
+        type: string
+      reload_content:
+        description: Recharger le contenu de départ (pages et textes ; ne touche pas aux pages déjà modifiées dans l'app)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  # Dépôt public : le compte Cloudflare et ses adresses sont masqués dans les journaux.
+  MASK: ${{ github.event.repository.private && '0' || '1' }}
+
+jobs:
+  deploy:
+    name: Mettre en production
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    # Une seule mise en production à la fois ; une deuxième attend la fin de la première.
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Vérifier la demande
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::La production se déploie depuis main seulement (ici : $GITHUB_REF_NAME)."
+            exit 1
+          fi
+          if [ "$CONFIRMATION" != "production" ]; then
+            echo "::error::Confirmation absente : écrire « production » dans le champ de confirmation."
+            exit 1
+          fi
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Secret CLOUDFLARE_API_TOKEN absent. Voir docs/CI.md."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - name: Compte Cloudflare et adresse de la production
+        run: .github/scripts/cloudflare-env.sh
+        env:
+          ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Types, lint, tests
+        run: pnpm check
+
+      - name: Migrations D1
+        working-directory: apps/api
+        run: pnpm exec wrangler d1 migrations apply DB --env production --remote
+
+      - name: Secrets du Worker
+        id: secrets
+        env:
+          RAV_EMAILS: ${{ secrets.RAV_EMAILS }}
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+        run: |
+          # Un secret absent de GitHub n'est pas envoyé : celui déjà posé sur le Worker est gardé.
+          if [ -n "$FCM_SERVICE_ACCOUNT" ]; then
+            jq -n --arg fcm "$FCM_SERVICE_ACCOUNT" '{FCM_SERVICE_ACCOUNT: $fcm}' > "$RUNNER_TEMP/secrets.json"
+            echo "args=--secrets-file $RUNNER_TEMP/secrets.json" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Secret FCM_SERVICE_ACCOUNT absent : aucune notification n'est envoyée, elles sont seulement journalisées."
+          fi
+          if [ -z "$RAV_EMAILS" ]; then
+            echo "::warning::Secret RAV_EMAILS absent : personne ne reçoit le rôle Rav à sa première connexion."
+          fi
+
+      - name: Déployer l'API
+        working-directory: apps/api
+        # PUBLIC_URL et RAV_EMAILS ne sont pas dans wrangler.jsonc (dépôt public). DEV_AUTH est forcé à 0.
+        env:
+          RAV_EMAILS: ${{ secrets.RAV_EMAILS }}
+        run: >-
+          pnpm exec wrangler deploy --env production ${{ steps.secrets.outputs.args }}
+          --var "PUBLIC_URL:$PRODUCTION_API_URL"
+          --var "RAV_EMAILS:$RAV_EMAILS"
+          --var "DEV_AUTH:0"
+          --tag "${GITHUB_SHA::7}" --message "${GITHUB_REF_NAME} ${GITHUB_SHA::7}"
+
+      - name: Effacer le fichier des secrets
+        if: always()
+        run: rm -f "$RUNNER_TEMP/secrets.json"
+
+      - name: Contenu de départ
+        working-directory: apps/api
+        env:
+          RELOAD: ${{ inputs.reload_content }}
+        run: |
+          count=$(pnpm exec wrangler d1 execute DB --env production --remote --json \
+            --command "SELECT count(*) AS n FROM pages" | jq '.[0].results[0].n')
+          if [ "$count" = "0" ] || [ "$RELOAD" = "true" ]; then
+            for file in seed/content/*.sql; do
+              [ -f "$file" ] || continue
+              pnpm exec wrangler d1 execute DB --env production --remote --yes --file "$file"
+            done
+          else
+            echo "Contenu déjà présent ($count pages) : rien à charger."
+          fi
+
+      - name: Vérifier la production
+        run: |
+          curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors "$PRODUCTION_API_URL/health"
+          echo
+          # La connexion de test doit être fermée : /auth/dev répond 404.
+          code=$(curl --silent --output /dev/null --write-out '%{http_code}' --request POST \
+            --header 'content-type: application/json' --data '{"name":"controle-prod"}' "$PRODUCTION_API_URL/auth/dev")
+          if [ "$code" != "404" ]; then
+            echo "::error::La connexion de test est ouverte en production (/auth/dev a répondu $code). À corriger tout de suite."
+            exit 1
+          fi
+          # Sans session, l'API refuse l'accès au profil.
+          code=$(curl --silent --output /dev/null --write-out '%{http_code}' "$PRODUCTION_API_URL/me")
+          if [ "$code" != "401" ]; then
+            echo "::error::/me sans session a répondu $code au lieu de 401."
+            exit 1
+          fi
+          echo "Production vérifiée : /health répond, la connexion de test est fermée."
+
+      - name: Résumé
+        run: |
+          {
+            echo "### Production déployée"
+            echo "Version \`${GITHUB_SHA::7}\`"
+            if [ "$MASK" = "0" ]; then
+              echo "- API : $PRODUCTION_API_URL"
+            else
+              echo "- API : \`jewish-sbh-api.<sous-domaine>.workers.dev\`"
+              echo
+              echo "Le dépôt est public : le sous-domaine workers.dev du compte n'est pas affiché. Il se lit dans le tableau de bord Cloudflare (Workers & Pages)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
