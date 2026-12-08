@@ -115,6 +115,9 @@ jobs:
 
       - name: Construire l'app web
         # VITE_DEV_AUTH montre la connexion de test (le staging tourne avec DEV_AUTH=1).
+        # VITE_APPLE_SERVICE_ID montre « Se connecter avec Apple » (Services ID du compte Apple Developer).
+        env:
+          VITE_APPLE_SERVICE_ID: ${{ vars.APPLE_SERVICE_ID || 'com.jewishsbh.web' }}
         run: VITE_API_URL="$STAGING_API_URL" VITE_DEV_AUTH=1 VITE_MOCK=0 pnpm --filter @sbh/web build
 
       - name: Déployer l'app web
