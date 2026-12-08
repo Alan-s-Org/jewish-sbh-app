@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useSession } from "../../app/session";
 import { Card, LinkButton, ListLink, Pill, Screen } from "../../app/ui/kit";
 import { EmptyState, QueryState } from "../../app/ui/states";
 import { pick } from "../../lib/format";
@@ -9,8 +10,13 @@ import { usePages } from "./usePages";
 export function InfoScreen() {
   const { t, i18n } = useTranslation();
   const pages = usePages("info");
+  const { status } = useSession();
   return (
-    <Screen title={t("info.title")} subtitle={t("info.subtitle")} back="/more">
+    <Screen
+      title={t("info.title")}
+      subtitle={t("info.subtitle")}
+      back={status === "signedIn" ? "/more" : "/"}
+    >
       <Card>
         <p className="font-semibold">{t("info.contactTitle")}</p>
         <p className="text-[13px] text-mut">{t("info.contactBody")}</p>
@@ -22,7 +28,18 @@ export function InfoScreen() {
             {t("info.call")}
           </LinkButton>
         </div>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <LinkButton href={`mailto:${CONTACT.email}`}>{t("info.email")}</LinkButton>
+          <LinkButton href={CONTACT.map}>{t("info.map")}</LinkButton>
+          <LinkButton href={CONTACT.facebook}>{t("info.facebook")}</LinkButton>
+          <LinkButton href={CONTACT.instagram}>{t("info.instagram")}</LinkButton>
+        </div>
         <p className="mt-1.5 text-[13px] text-mut tabular-nums">{CONTACT.phoneDisplay}</p>
+      </Card>
+
+      <Card className="py-1">
+        <ListLink to="/photos" title={t("info.photos")} subtitle={t("more.photosHint")} />
+        <ListLink to="/calendar" title={t("info.calendar")} subtitle={t("more.calendarHint")} />
       </Card>
 
       <QueryState

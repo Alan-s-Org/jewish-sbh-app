@@ -1,6 +1,7 @@
 import type { Role } from "@sbh/shared";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { useSession } from "../../app/session";
 import { AppleIcon, SeaArt } from "../../app/ui/icons";
 import { Button, Card, Field, inputClass } from "../../app/ui/kit";
@@ -102,6 +103,9 @@ export function LoginScreen() {
           {error}
         </p>
       )}
+      <Link to="/info" className="text-center font-semibold text-lagon-ink">
+        {t("auth.publicInfo")}
+      </Link>
       <p className="text-center text-xs text-mut">{t("auth.privacy")}</p>
     </main>
   );
