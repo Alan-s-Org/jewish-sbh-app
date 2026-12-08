@@ -20,13 +20,17 @@ export const TABS: Tab[] = [
   { to: "/more", label: "nav.more", Icon: MoreIcon, also: ["/info", "/texts", "/profile", "/admin"] },
 ];
 
+/** L'onglet qui correspond à l'adresse (liens profonds compris). */
+export function isTabActive(tab: Tab, pathname: string) {
+  return tab.to === "/"
+    ? pathname === "/"
+    : [tab.to, ...(tab.also ?? [])].some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 export function TabBar() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const active = (tab: Tab) =>
-    tab.to === "/"
-      ? pathname === "/"
-      : [tab.to, ...(tab.also ?? [])].some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const active = (tab: Tab) => isTabActive(tab, pathname);
   return (
     <nav
       aria-label={t("nav.label")}

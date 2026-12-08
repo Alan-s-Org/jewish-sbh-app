@@ -22,8 +22,12 @@ translucides et floutées, grand titre qui se réduit en barre fine au défileme
 d'accueil). Sur iPhone seulement (`src/native/ios.css`) : police système SF Pro pour le texte, pas de loupe ni de
 menu « Copier » sur les boutons, atténuation au toucher.
 
-Pas natif, volontairement : les écrans eux-mêmes et la barre d'onglets (une vraie `UITabBar` obligerait à écrire
-chaque écran deux fois, en Swift et en React).
+Barres natives sur iPhone (`ios/App/App/NativeChrome.swift`, piloté par `src/native/chrome.ts`) : vraie
+`UITabBar` (symboles SF, effet verre d'iOS 26) et vraie `UINavigationBar` (retour, titre en petit une fois le grand
+titre défilé). La page les tient à jour depuis `AppShell` (onglet actif) et `Screen` (titre, retour), et reçoit leurs
+marges en `--chrome-top` / `--chrome-bottom`. Sur le web et Android, la page dessine ses propres barres.
+
+Pas natif, volontairement : les écrans eux-mêmes (sinon chacun serait écrit deux fois, en Swift et en React).
 
 ## Construire l'app (sur un Mac)
 

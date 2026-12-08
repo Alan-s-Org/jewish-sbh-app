@@ -10,6 +10,7 @@ import { SignInWithApple } from "@capacitor-community/apple-sign-in";
 import { FirebaseMessaging } from "@capacitor-firebase/messaging";
 import { api } from "../lib/api";
 import type { HapticKind, KeyValueStore, NativeBridge } from "../lib/native";
+import { nativeChrome } from "./chrome";
 
 /** Identifiant de l'app, aussi « audience » des jetons Apple côté API (APPLE_AUDIENCES). */
 export const APP_ID = "com.jewishsbh.app";
@@ -136,6 +137,8 @@ export function nativeBridge(platform: "ios" | "android"): Partial<NativeBridge>
     haptic: (kind) => {
       void impacts[kind]().catch(() => undefined);
     },
+    // Vraies barres iOS (onglets, titre) ; sur Android, la page garde les siennes.
+    chrome: platform === "ios" ? nativeChrome() : undefined,
   };
 }
 

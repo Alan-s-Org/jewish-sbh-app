@@ -1,6 +1,7 @@
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
+import { native } from "../../lib/native";
 import { BackIcon, ChevronIcon } from "./icons";
 
 /**
@@ -35,19 +36,61 @@ export function Screen({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
+  const chrome = native().chrome;
   useEffect(() => {
     const el = titleRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
     // La barre fine prend le relais quand le grand titre est passé entièrement sous elle
     // (sa hauteur réelle inclut la zone de la barre d'état, variable selon l'appareil).
-    const barHeight = barRef.current?.offsetHeight ?? 0;
+    const barHeight = chrome
+      ? Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0
+      : (barRef.current?.offsetHeight ?? 0);
     const io = new IntersectionObserver(([e]) => setCompact(e ? !e.isIntersecting : false), {
       rootMargin: `-${barHeight}px 0px 0px 0px`,
     });
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [chrome]);
   const goBack = () => (typeof back === "string" ? navigate(back) : navigate(-1));
+  const goBackRef = useRef(goBack);
+  goBackRef.current = goBack;
+
+  // App iPhone : la barre de titre native affiche le titre et le retour (titre relu dans le h1 rendu).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: le titre change le texte du h1 lu ici.
+  useEffect(() => {
+    if (!chrome) return;
+    chrome.setTitleBar({
+      title: titleRef.current?.textContent ?? "",
+      back: back ? t("common.back") : null,
+      compact,
+      visible: true,
+    });
+  }, [chrome, back, compact, title, t]);
+  useEffect(() => {
+    if (!chrome || !back) return;
+    return chrome.onBack(() => goBackRef.current());
+  }, [chrome, back]);
+  useEffect(() => {
+    if (!chrome) return;
+    return () => chrome.setTitleBar({ title: "", back: null, compact: false, visible: true });
+  }, [chrome]);
+
+  if (chrome) {
+    return (
+      <div className="flex flex-col gap-3">
+        <header className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 ref={titleRef} className="text-3xl break-words">
+              {title}
+            </h1>
+            {subtitle && <p className="mt-1 text-sm text-mut">{subtitle}</p>}
+          </div>
+          {actions}
+        </header>
+        {children}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-3">
       <div

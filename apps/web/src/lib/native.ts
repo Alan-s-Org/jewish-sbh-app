@@ -27,6 +27,23 @@ export interface Position {
 /** Retour haptique : `selection` (onglet, choix), `light` (toucher), `success` / `warning` (réponse envoyée, erreur). */
 export type HapticKind = "selection" | "light" | "success" | "warning";
 
+/** Barre de titre native : titre (affiché une fois le grand titre défilé), libellé du retour ou null. */
+export interface TitleBarState {
+  title: string;
+  back: string | null;
+  compact: boolean;
+}
+
+/** Barres natives de l'app iPhone (barre d'onglets, barre de titre), pilotées par la page. */
+export interface NativeChrome {
+  setTabs(state: { labels: string[]; selected: number; visible: boolean }): void;
+  setTitleBar(state: TitleBarState & { visible: boolean }): void;
+  /** Toucher d'un onglet natif ; renvoie la fonction de désabonnement. */
+  onTab(cb: (index: number) => void): () => void;
+  /** Toucher du bouton retour natif. */
+  onBack(cb: () => void): () => void;
+}
+
 export interface NativeBridge {
   /** "ios", "android" ou "web". */
   platform: "ios" | "android" | "web";
@@ -46,6 +63,8 @@ export interface NativeBridge {
   openUrl?: (url: string) => void;
   /** Retour haptique (Taptic Engine sur iPhone). Absent sur le web : rien ne se passe. */
   haptic?: (kind: HapticKind) => void;
+  /** Barres natives. Absent (web) : la page dessine les siennes. */
+  chrome?: NativeChrome;
 }
 
 export const webStorage: KeyValueStore = {
