@@ -13,7 +13,7 @@ Le **Rav Yitz''hok et Mouchky Gurewitch** vivent sur l''île avec leurs trois fi
 
 *Un havre pour l''âme* : c''est la devise du centre (« A Soulful Oasis »).
 
-Pour en savoir plus sur le mouvement, voir [Qu''est-ce que le Habad-Loubavitch ?](/info/habad-loubavitch).', '**Chabad of S. Barth** was founded to build a community for Jews who live on the island or are visiting.
+Pour en savoir plus sur le mouvement, voir [À propos du Habad-Loubavitch](/info/habad-loubavitch).', '**Chabad of S. Barth** was founded to build a community for Jews who live on the island or are visiting.
 
 Our goal is to share traditional Jewish values in a warm setting where everyone is welcome, whatever their background.
 
@@ -23,7 +23,7 @@ We welcome Jews of all backgrounds and affiliations.
 
 *A Soulful Oasis* is the center''s motto.
 
-To learn more about the movement, see [What is Chabad-Lubavitch?](/info/habad-loubavitch).', NULL, NULL, 'to_review', (unixepoch() * 1000)),
+To learn more about the movement, see [About Chabad-Lubavitch](/info/habad-loubavitch).', NULL, NULL, 'to_review', (unixepoch() * 1000)),
   ('visiteurs', 'info', 2, 'Vous êtes de passage', 'Visiting the island', '## Le centre de Gustavia
 Passez au centre, à deux pas des boutiques de Gustavia, pour mettre les tefillin, feuilleter des livres sur des sujets juifs ou profiter de la bibliothèque des enfants, dans un cadre agréable et chaleureux. Café, thé et en-cas casher vous attendent. Des sandwichs peuvent être commandés à l''avance.
 
@@ -172,19 +172,51 @@ Donations are made on the center''s website:
 Questions? [rabbi@jewishsbh.com](mailto:rabbi@jewishsbh.com) or +590 690 71 21 37.
 
 [Donate on the website](https://www.jewishsbh.com/4970020)', NULL, NULL, 'to_review', (unixepoch() * 1000)),
-  ('habad-loubavitch', 'info', 8, 'Qu''est-ce que le Habad-Loubavitch ?', 'What is Chabad-Lubavitch?', 'Le **Habad-Loubavitch** est à la fois une philosophie, un mouvement et une organisation. Né du hassidisme au XVIIIe siècle, il met l''étude de la Torah, la prière sincère et l''accueil de chaque Juif, quel que soit son parcours, au cœur de la vie juive.
+  ('habad-loubavitch', 'info', 8, 'À propos du Habad-Loubavitch', 'About Chabad-Lubavitch', '## La philosophie
+Le Habad-Loubavitch est une philosophie, un mouvement et une organisation. On le considère comme la force la plus dynamique de la vie juive aujourd''hui.
 
-Aujourd''hui, ses centres, dirigés par des émissaires (*chlouhim*) installés dans le monde entier, offrent des offices, des cours, des fêtes et de l''aide concrète à ceux qui en ont besoin. Le Habad de Saint-Barth en fait partie.
+« Habad » est un acronyme hébreu des trois facultés intellectuelles : *''Ho''khma* (sagesse), *Bina* (compréhension) et *Daat* (connaissance). La philosophie du mouvement, la dimension la plus profonde de la Torah de D.ieu, enseigne la compréhension et la reconnaissance du Créateur, le rôle et le but de la création, et l''importance de la mission unique de chaque créature. Elle guide chacun à affiner et à maîtriser tous ses actes et tous ses sentiments par la sagesse, la compréhension et la connaissance.
 
-Cette page est un court résumé, à relire par le Rav. L''article complet figure sur le site du centre :
+Lubavitch est le nom de la ville de Russie blanche où le mouvement a eu son siège pendant plus d''un siècle. En russe, Lubavitch signifie « la ville de l''amour fraternel ». Ce nom exprime l''essence de la responsabilité et de l''amour que la philosophie du Habad suscite envers chaque Juif.
 
-[Lire l''article sur le site](https://www.jewishsbh.com/library/article_cdo/aid/36226/jewish/About-Chabad-Lubavitch.htm)', '**Chabad-Lubavitch** is a philosophy, a movement and an organization. Rooted in the Chassidic revival of the 18th century, it places Torah study, heartfelt prayer and a warm welcome for every Jew, whatever their background, at the heart of Jewish life.
+## Le mouvement
+Depuis ses débuts, il y a 250 ans, le mouvement Habad-Loubavitch, une branche du hassidisme, a gagné la Russie puis les pays voisins. Il a donné aux érudits des réponses qui leur échappaient, et aux simples paysans un amour dont ils avaient été privés. Sa philosophie et ses fidèles ont fini par atteindre presque tous les coins du monde et toucher presque tous les aspects de la vie juive.
 
-Today its centers, run by emissaries (*shluchim*) around the world, offer services, classes, celebrations and practical help to anyone who needs it. Chabad of S. Barth is one of them.
+## La direction
+Le mouvement est guidé par l''enseignement de ses sept dirigeants (les « Rebbes »), à commencer par le Rav Chnéour Zalman de Liadi, de mémoire bénie (1745-1812). Ils ont exposé les aspects les plus raffinés et les plus délicats de la mystique juive, créant un corpus d''étude de plusieurs milliers de livres. Ils ont incarné les qualités bibliques de piété et de direction. Et ils se sont occupés non seulement du Habad-Loubavitch, mais de l''ensemble de la vie juive, spirituelle et matérielle. Aucune personne ni aucun détail n''était trop petit ou trop insignifiant pour leur amour et leur dévouement.
 
-This page is a short summary, for the Rabbi to review. The full article is on the center''s website:
+À notre époque, le Rabbi de Loubavitch, le Rav Menahem Mendel Schneerson, de mémoire bénie (1902-1994), connu simplement comme « le Rabbi », a guidé le judaïsme d''après la Shoah vers la sécurité, après les ravages de cette catastrophe.
 
-[Read the article on the website](https://www.jewishsbh.com/library/article_cdo/aid/36226/jewish/About-Chabad-Lubavitch.htm)', NULL, NULL, 'to_review', (unixepoch() * 1000)),
+## L''organisation
+Les origines de l''organisation actuelle remontent au début des années 1940, lorsque le sixième Rabbi de Loubavitch, le Rav Yossef Yits''hak Schneersohn, de mémoire bénie (1880-1950), a confié à son gendre et futur successeur, le Rav Menahem Mendel, la direction des branches éducatives et sociales qui venaient d''être fondées.
+
+Poussé par son profond amour pour chaque Juif, son optimisme sans limite et son esprit de sacrifice, le Rabbi a lancé une série éblouissante de programmes, de services et d''institutions au service de chaque Juif.
+
+Aujourd''hui, plus de 6 000 familles d''émissaires à plein temps (dont 2 500 aux États-Unis) appliquent des principes et une philosophie vieux de 250 ans et dirigent plus de 3 500 institutions, avec des dizaines de milliers de collaborateurs, au service du peuple juif dans le monde entier.
+
+*Texte de Chabad.org (traduction libre, à relire par le Rav). Article d''origine :* [About Chabad-Lubavitch](https://www.chabad.org/library/article_cdo/aid/36226/jewish/About-Chabad-Lubavitch.htm)', '## The Philosophy
+Chabad-Lubavitch is a philosophy, a movement, and an organization. It is considered to be the most dynamic force in Jewish life today.
+
+The word "Chabad" is a Hebrew acronym for the three intellectual faculties of *chochmah* (wisdom), *binah* (comprehension) and *da''at* (knowledge). The movement''s system of Jewish religious philosophy, the deepest dimension of G-d''s Torah, teaches understanding and recognition of the Creator, the role and purpose of creation, and the importance and unique mission of each creature. This philosophy guides a person to refine and govern his or her every act and feeling through wisdom, comprehension and knowledge.
+
+The word "Lubavitch" is the name of the town in White Russia where the movement was based for more than a century. Appropriately, the word Lubavitch in Russian means the "city of brotherly love." The name Lubavitch conveys the essence of the responsibility and love engendered by the Chabad philosophy toward every single Jew.
+
+## The Movement
+Following its inception 250 years ago, the Chabad-Lubavitch movement, a branch of Hasidism, swept through Russia and spread in surrounding countries as well. It provided scholars with answers that eluded them, and simple farmers with a love that had been denied them. Eventually the philosophy of Chabad-Lubavitch and its adherents reached almost every corner of the world and affected almost every facet of Jewish life.
+
+## The Leadership
+The movement is guided by the teachings of its seven leaders ("Rebbes"), beginning with Rabbi Schneur Zalman of Liadi of righteous memory (1745-1812). These leaders expounded upon the most refined and delicate aspects of Jewish mysticism, creating a corpus of study thousands of books strong. They personified the age-old Biblical qualities of piety and leadership. And they concerned themselves not only with Chabad-Lubavitch, but with the totality of Jewish life, spiritual and physical. No person or detail was too small or insignificant for their love and dedication.
+
+In our generation, the Lubavitcher Rebbe, Rabbi Menachem Mendel Schneerson of righteous memory (1902-1994), known simply as "the Rebbe," guided post-Holocaust Jewry to safety from the ravages of that devastation.
+
+## The Organization
+The origins of today''s Chabad-Lubavitch organization can be traced to the early 1940s, when the sixth Lubavitcher Rebbe, Rabbi Yosef Yitzchak Schneersohn of righteous memory (1880-1950), appointed his son-in-law and later successor, Rabbi Menachem Mendel, to head the newly founded educational and social service arms of the movement.
+
+Motivated by his profound love for every Jew and spurred by his boundless optimism and self-sacrifice, the Rebbe set into motion a dazzling array of programs, services and institutions to serve every Jew.
+
+Today over 6,000 full-time emissary families (2,500 in the United States) apply 250-year-old principles and philosophy to direct more than 3,500 institutions (and a workforce that numbers in the tens of thousands) dedicated to the welfare of the Jewish people worldwide.
+
+*Text from Chabad.org. Original article:* [About Chabad-Lubavitch](https://www.chabad.org/library/article_cdo/aid/36226/jewish/About-Chabad-Lubavitch.htm)', NULL, NULL, 'to_review', (unixepoch() * 1000)),
   ('confidentialite', 'info', 9, 'Confidentialité', 'Privacy policy', 'Votre vie privée compte pour nous. Cette page explique ce que fait l''app du Habad de Saint-Barth de vos informations. Elle est à relire par le Rav.
 
 ## Ce que nous recueillons

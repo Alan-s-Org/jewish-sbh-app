@@ -6,7 +6,11 @@ import { Link } from "react-router";
  * Rendu en éléments React, sans HTML injecté.
  */
 export function Markdown({ source }: { source: string }) {
-  const blocks = source.replace(/\r\n/g, "\n").split(/\n{2,}/);
+  // Un titre est toujours seul dans son bloc, même sans ligne vide avant ou après.
+  const blocks = source
+    .replace(/\r\n/g, "\n")
+    .replace(/^(#{1,3}\s+.*)$/gm, "\n$1\n")
+    .split(/\n{2,}/);
   return (
     <div className="flex flex-col gap-3 leading-relaxed">
       {blocks.map((block, i) => (
